@@ -70,10 +70,13 @@ docker compose cp novel-codex:/data/backups ./novel-codex-backups
 
 ```bash
 git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
-Migrations run on every start, so there is nothing else to do.
+Migrations run on every start, so there is nothing else to do. Back up the volume first if the data matters, since a 0.x release can change the data layout.
+
+Compose runs `ghcr.io/warlord0/novel-codex-foss:latest`. To stay on a version, set `NOVEL_CODEX_VERSION` (for example `0.1.0`) in `.env`. To run your own build of this checkout, use `docker compose build` and then `docker compose up -d`.
 
 ### Moving in an existing database
 

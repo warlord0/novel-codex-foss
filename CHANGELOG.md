@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- `compose.yml` now pulls the published image (`ghcr.io/warlord0/novel-codex-foss`) instead of building it, so the first start takes a minute rather than several. Update with `docker compose pull && docker compose up -d`; pin a release with `NOVEL_CODEX_VERSION` in `.env`. `docker compose build` still builds from the checkout
+
 ## [0.1.0] - 2026-12-28
 
 First public release. The project had been developed privately before this, and that history is not included.

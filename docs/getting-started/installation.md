@@ -12,16 +12,16 @@ cd novel-codex-foss
 docker compose up -d
 ```
 
-Open <http://localhost:8000>. The first start builds the image (a few minutes), creates an empty database and applies the migrations. Later starts take seconds.
+Open <http://localhost:8000>. The first start downloads the image, creates an empty database and applies the migrations. Later starts take seconds.
 
 Everything runs in one container on one port. Your data (the database, uploaded images and backups) lives in the `data` Docker volume, so it survives restarts, rebuilds and `docker compose down`. Only `docker compose down -v` removes it.
 
-| Task                    | Command                                    |
-| ----------------------- | ------------------------------------------ |
-| Use another port        | `PORT=9000 docker compose up -d`           |
-| Update to a new version | `git pull && docker compose up -d --build` |
-| Stop                    | `docker compose down`                      |
-| View logs               | `docker compose logs -f novel-codex`       |
+| Task                    | Command                                                   |
+| ----------------------- | --------------------------------------------------------- |
+| Use another port        | `PORT=9000 docker compose up -d`                          |
+| Update to a new version | `git pull && docker compose pull && docker compose up -d` |
+| Stop                    | `docker compose down`                                     |
+| View logs               | `docker compose logs -f novel-codex`                      |
 
 Migrations run automatically on every start, so an update needs no extra step.
 

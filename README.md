@@ -14,9 +14,9 @@ cd novel-codex-foss
 docker compose up -d
 ```
 
-Open <http://localhost:8000>. The first start builds the image, which takes a few minutes.
+Open <http://localhost:8000>. The first start downloads the image, which takes a minute or two.
 
-Your projects, uploads and backups live in the `data` Docker volume and survive restarts and updates. To update, run `git pull && docker compose up -d --build`; database migrations are applied automatically.
+Your projects, uploads and backups live in the `data` Docker volume and survive restarts and updates. To update, run `git pull && docker compose pull && docker compose up -d`; database migrations are applied automatically. To build the image from this checkout instead, use `docker compose build`.
 
 The first start prints a generated password, once, in the log: run `docker compose logs novel-codex` to find it, log in, and change it under **Account**. To choose your own, set `NOVEL_CODEX_PASSWORD` in `.env` before the first start. Lost it? `docker compose exec novel-codex python scripts/reset_password.py`. There is one owner and no user accounts; put it behind HTTPS if you expose it beyond your own network.
 
@@ -90,15 +90,16 @@ The static documentation is generated in `docs/api-reference/index.html`.
 
 With Docker, settings go in a `.env` file next to `compose.yml` (copy `.env.example`):
 
-| Variable             | Default              | Purpose                                 |
-| -------------------- | -------------------- | --------------------------------------- |
-| `PORT`               | `8000`               | Port on your machine                    |
-| `OLLAMA_BASE_URL`    | (empty, off)         | Ollama server for semantic search       |
-| `AUTHOR_NAME`        | (empty)              | Author and publisher name in EPUBs      |
-| `BOOK_LICENSE`       | All rights reserved. | Licence text in EPUBs                   |
-| `AUTHOR_WEBSITE`     | (empty)              | Website promoted in EPUBs               |
-| `OLLAMA_EMBED_MODEL` | `nomic-embed-text`   | Embedding model                         |
-| `LANGUAGETOOL_URL`   | (empty, off)         | LanguageTool server for spelling checks |
+| Variable              | Default              | Purpose                                 |
+| --------------------- | -------------------- | --------------------------------------- |
+| `PORT`                | `8000`               | Port on your machine                    |
+| `NOVEL_CODEX_VERSION` | `latest`             | Image version to run, such as `0.1.0`   |
+| `OLLAMA_BASE_URL`     | (empty, off)         | Ollama server for semantic search       |
+| `AUTHOR_NAME`         | (empty)              | Author and publisher name in EPUBs      |
+| `BOOK_LICENSE`        | All rights reserved. | Licence text in EPUBs                   |
+| `AUTHOR_WEBSITE`      | (empty)              | Website promoted in EPUBs               |
+| `OLLAMA_EMBED_MODEL`  | `nomic-embed-text`   | Embedding model                         |
+| `LANGUAGETOOL_URL`    | (empty, off)         | LanguageTool server for spelling checks |
 
 Running from source reads further variables (`DATABASE_URL`, `ALLOWED_ORIGINS`, `ENVIRONMENT`, `BACKUP_DIR`, `BACKUP_KEEP`); they are all described in the [configuration guide](docs/getting-started/configuration.mdx).
 
