@@ -1,7 +1,7 @@
 # Production image: the API plus the built frontend, served from one port.
 # Development uses api/Dockerfile and frontend/Dockerfile via compose.dev.yml.
 
-FROM node:20-alpine AS frontend
+FROM --platform=$BUILDPLATFORM node:20-alpine AS frontend
 WORKDIR /app
 RUN apk upgrade --no-cache
 COPY frontend/package*.json ./

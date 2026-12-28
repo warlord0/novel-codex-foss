@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- The published image is built for both amd64 and arm64 (Raspberry Pi, Apple silicon, ARM servers). The frontend build stage runs on the build host rather than under emulation. A pull request that changes the Dockerfile, the Python requirements or the frontend dependencies now also checks that the image builds
 - `compose.yml` now pulls the published image (`ghcr.io/warlord0/novel-codex-foss`) instead of building it, so the first start takes a minute rather than several. Update with `docker compose pull && docker compose up -d`; pin a release with `NOVEL_CODEX_VERSION` in `.env`. `docker compose build` still builds from the checkout
 
 ## [0.1.0] - 2026-12-28
