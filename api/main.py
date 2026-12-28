@@ -161,7 +161,7 @@ to receive a session cookie, or send an API token as `Authorization: Bearer <tok
 (create one with `POST /api/v1/auth/api-token`). Every endpoint except the login and
 status routes requires one of the two.
 """,
-    version="1.0.0",
+    version="0.1.0",
     contact={
         "name": "Novel Codex",
         "url": "https://github.com/warlord0/novel-codex-foss",
