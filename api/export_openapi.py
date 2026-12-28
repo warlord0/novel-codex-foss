@@ -61,7 +61,7 @@ All responses include an `X-Request-ID` header for debugging purposes.
 }
 ```
 """
-    openapi_schema["info"]["version"] = "0.1.0"
+    openapi_schema["info"]["version"] = "0.1.1"
     openapi_schema["info"]["contact"] = {
         "name": "Novel Codex",
         "url": "https://github.com/warlord0/novel-codex-foss",

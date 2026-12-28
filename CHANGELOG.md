@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-28
+
 ### Changed
 
 - The published image is built for both amd64 and arm64 (Raspberry Pi, Apple silicon, ARM servers). The frontend build stage runs on the build host rather than under emulation. A pull request that changes the Dockerfile, the Python requirements or the frontend dependencies now also checks that the image builds
