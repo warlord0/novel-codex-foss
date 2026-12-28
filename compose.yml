@@ -11,6 +11,9 @@
 # Development setup: compose.dev.yml.
 services:
   novel-codex:
+    # Pulls the published image. To run a specific version, set NOVEL_CODEX_VERSION in .env
+    # (for example 0.1.0). `docker compose build` builds it from this checkout instead.
+    image: ghcr.io/warlord0/novel-codex-foss:${NOVEL_CODEX_VERSION:-latest}
     build: .
     ports:
       - ${PORT:-8000}:8000
