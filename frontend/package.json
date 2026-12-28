@@ -1,6 +1,6 @@
 {
   "name": "novel-codex",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Novel writing codex frontend",
   "type": "module",
   "scripts": {
