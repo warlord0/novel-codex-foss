@@ -1,0 +1,147 @@
+---
+title: "Architecture Overview"
+---
+
+Novel Codex follows a clean separation between backend API and frontend application, with a well-defined data model and a GraphQL API.
+
+## System Architecture
+
+```mermaid
+graph TB
+    User[User Browser]
+    Agent[AI agent]
+    MCP[MCP server]
+    Frontend[Frontend<br/>Svelte 5 SPA]
+    API[Backend API<br/>FastAPI + Ariadne]
+    DB[(SQLite<br/>FTS5 + sqlite-vec)]
+    Ollama[Ollama<br/>optional]
+    LT[LanguageTool<br/>optional]
+
+    User --> Frontend
+    Agent --> MCP
+    Frontend -->|GraphQL + REST| API
+    MCP -->|GraphQL + REST| API
+    API --> DB
+    API --> Ollama
+    API --> LT
+
+    style Frontend fill:#008040
+    style API fill:#008040
+    style DB fill:#008040
+```
+
+In production one container serves the built frontend and the API on port 8000, and runs database migrations on start. Development (`compose.dev.yml`) runs the API and the Vite dev server separately, with Vite proxying `/api`, `/graphql` and `/uploads` to the API.
+
+## Technology Stack
+
+### Backend (`api/`)
+
+| Component         | Technology     | Purpose                     |
+| ----------------- | -------------- | --------------------------- |
+| **Web Framework** | FastAPI        | HTTP app, REST endpoints    |
+| **GraphQL**       | Ariadne        | Schema-first GraphQL API    |
+| **ORM**           | SQLAlchemy 2.0 | Database access             |
+| **Validation**    | Pydantic 2.x   | Request/response validation |
+| **Migrations**    | Alembic        | Database schema versioning  |
+| **Server**        | Uvicorn        | ASGI server                 |
+
+### Frontend (`frontend/`)
+
+| Component     | Technology               | Purpose                                    |
+| ------------- | ------------------------ | ------------------------------------------ |
+| **Framework** | Svelte 5 + TypeScript    | Reactive components                        |
+| **Build**     | Vite                     | Development server and bundler             |
+| **Styling**   | Tailwind CSS 4 + DaisyUI | Utility CSS with component library         |
+| **Editor**    | CodeMirror 6             | Markdown editing with wiki-link completion |
+| **Markdown**  | Marked + DOMPurify       | Rendering and sanitising markdown          |
+
+### Database
+
+SQLite is the only supported database. SQLAlchemy models define the main schema and Alembic migrates it. The API creates the search tables itself on startup: FTS5 for full-text search and sqlite-vec for semantic search.
+
+## Project Structure
+
+```text
+novel-codex/
+├── api/                  # Backend
+│   ├── main.py           # App, middleware, router and GraphQL mounting
+│   ├── database.py       # Engine, sessions, search tables
+│   ├── schemas.py        # Pydantic schemas
+│   ├── models/           # SQLAlchemy models
+│   ├── graphql_app/      # schema.graphql and resolvers
+│   ├── routes/           # REST endpoints
+│   ├── services/         # Auth, search, embeddings, spelling, timeline, names
+│   ├── utils/            # EPUB and publish export, editions, thumbnails
+│   ├── alembic/          # Migrations
+│   └── tests/
+├── frontend/src/
+│   ├── components/       # Svelte components (pages/ holds the routed pages)
+│   ├── js/
+│   │   ├── main.ts       # Entry point
+│   │   ├── router.ts     # Hash-based routing
+│   │   ├── api/          # API client modules
+│   │   ├── state/        # Shared state (.svelte.ts runes)
+│   │   ├── composables/  # Autosave and editor dialog behaviour
+│   │   └── codemirror/   # Editor setup
+│   ├── utils/            # Formatting, wiki-links, search highlighting
+│   ├── types/
+│   └── css/
+├── mcp-server/           # MCP server for AI agents (separate package)
+├── docker/               # Production entrypoint
+└── docs/                 # This documentation site (blume.config.ts)
+```
+
+## Core Concepts
+
+### Data Hierarchy
+
+```text
+Project
+ ├─ Series (optional)
+ │   └─ Books (ordered)
+ ├─ Books
+ │   ├─ Acts (structure)
+ │   ├─ Chapters (content)
+ │   ├─ Editions (published variants)
+ │   └─ Characters (cast)
+ ├─ Characters (shared)
+ ├─ Tags (labels)
+ ├─ Timeline events
+ └─ Lore (worldbuilding)
+     ├─ Folders
+     └─ Documents
+```
+
+### Key Features
+
+- **Chapters and characters**: Word counts are stored on write, and changes are kept in history tables. Characters belong to a project and link to books and chapters. See `models/__init__.py` and `routes/character_finder.py`.
+- **Search**: Full-text, semantic (needs Ollama) and hybrid search over chapters, lore and characters. See `services/`.
+- **Timeline**: Chapters are placed in story time from author-entered temporal markers. See `services/temporal_calculator.py`.
+- **Name registry**: Flags character names reused across a series. See `services/name_registry.py`.
+- **Editions and export**: EPUB and Markdown export, including per-edition EPUBs. See `utils/`.
+- **Spelling**: Optional checks through LanguageTool. See `services/spelling.py`.
+
+## API Design
+
+- **GraphQL** (`/graphql/`) is the primary API. The schema is in `api/graphql_app/schema.graphql`.
+- **REST** (`/api/v1/`) covers login and tokens, image uploads, exports, backups, spelling, batch operations and search (`/api/v1/search/{engine}/{scope}`), among other things.
+- There are no external API consumers, so breaking changes are acceptable.
+
+See the [API Reference](api).
+
+## Authentication
+
+Novel Codex has a single owner and no user accounts. A password gives a session cookie for the browser; an API token serves the MCP server and scripts. One middleware checks both before any API, GraphQL, upload or API-docs request. Only the login and status routes and the frontend files are public. Only salted hashes of the password and token digests are stored (`owner_auth` table, `services/auth.py`). It's designed for personal writing projects, not multi-user deployments: anyone with the password has everything.
+
+## Security and Operations
+
+- CORS allowed origins come from `ALLOWED_ORIGINS`
+- Each response carries an `X-Request-ID`, which also appears in the logs
+- Outside production, responses include `Server-Timing` and GraphQL errors include debug detail
+- `POST /api/v1/backups/` takes a consistent SQLite snapshot with `VACUUM INTO`
+
+## Next Steps
+
+- [Database Schema](database) - Detailed data model
+- [API Reference](api) - Complete endpoint documentation
+- [Frontend Architecture](frontend) - Client-side details

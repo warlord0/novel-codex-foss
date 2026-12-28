@@ -1,0 +1,2760 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Novel Codex API",
+    "description": "\nNovel Codex provides a RESTful API for managing novel writing projects, books, chapters, characters, and lore.\n\n## Features\n\n- **Project Management**: Organize multiple writing projects\n- **Book Organization**: Manage books, series, and collections\n- **Chapter Management**: Write and organize chapters with word count tracking\n- **Character Database**: Track characters with aliases and descriptions\n- **Character Finder**: Intelligent detection of characters in chapter content\n- **Lore Management**: Hierarchical folder structure for worldbuilding notes\n- **Tagging System**: Tag books, chapters, characters, and series\n- **History Tracking**: Version history for chapters and characters\n\n## Authentication\n\nCurrently, there is no authentication system. All endpoints are publicly accessible.\n\n⚠️ **Warning**: Not suitable for multi-user or public deployments without adding authentication.\n\n## Response Format\n\nAll responses include an `X-Request-ID` header for debugging purposes.\n\n### Success Response (200/201)\n```json\n{\n  \"id\": 123,\n  \"field\": \"value\"\n}\n```\n\n### List Response (200)\n```json\n[\n  {\"id\": 1, ...},\n  {\"id\": 2, ...}\n]\n```\n\n### Error Response (4xx/5xx)\n```json\n{\n  \"detail\": \"Error message\"\n}\n```\n",
+    "contact": {
+      "name": "Novel Codex",
+      "url": "https://github.com/warlord0/novel-codex-foss"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/books/{book_id}/export-epub": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "Export Book As Epub",
+        "description": "Export a book as an ePub file.\n\nGenerates an ePub containing all chapters with book and series metadata.",
+        "operationId": "export_book_as_epub_api_v1_books__book_id__export_epub_get",
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/books/{book_id}/editions/{edition_id}/export-epub": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "Export Book Edition As Epub",
+        "description": "Export a book as it stood at a specific past edition.\n\nUnlike export-epub (always live content -- a preview of the next,\nunreleased edition), this resolves chapters/acts through the edition's\nfrozen manifest (see utils/edition_resolver.py), so it reproduces\nexactly what that edition's manuscript looked like even if the book\nhas since moved on to a later one. Front matter (title/synopsis/\ndedication) is always the book's current, live text -- an edition\nnever freezes it (see the Edition model's docstring).",
+        "operationId": "export_book_edition_as_epub_api_v1_books__book_id__editions__edition_id__export_epub_get",
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Book Id"
+            }
+          },
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/books/{book_id}/export-markdown": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "Export Book As Markdown",
+        "description": "Export a book's chapters as a zip of Markdown files, organised by act.",
+        "operationId": "export_book_as_markdown_api_v1_books__book_id__export_markdown_get",
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/books/{book_id}/cover-image": {
+      "post": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "Upload Book Cover",
+        "description": "Upload a cover image for a book.\n\nSecurity validations:\n- File size limit: 10MB\n- Allowed formats: JPEG, PNG, WebP\n- Image dimension limit: 5000x5000px\n- Validates actual image content (not just extension)",
+        "operationId": "upload_book_cover_api_v1_books__book_id__cover_image_post",
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_book_cover_api_v1_books__book_id__cover_image_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "Delete Book Cover",
+        "description": "Delete the cover image for a book.",
+        "operationId": "delete_book_cover_api_v1_books__book_id__cover_image_delete",
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chapters/search-content": {
+      "get": {
+        "tags": [
+          "Chapters"
+        ],
+        "summary": "Search Content Across Chapters",
+        "description": "Search for text/regex across chapters and return matches with context or line numbers.\nMuch more efficient than loading full chapters for AI analysis.\n\nReturns either:\n- Snippets with surrounding context (default)\n- Line numbers with matching text (if return_lines=true)",
+        "operationId": "search_content_across_chapters_api_v1_chapters_search_content_get",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Text or regex pattern to search for",
+              "title": "Query"
+            },
+            "description": "Text or regex pattern to search for"
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by project ID",
+              "title": "Project Id"
+            },
+            "description": "Filter by project ID"
+          },
+          {
+            "name": "book_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by book ID",
+              "title": "Book Id"
+            },
+            "description": "Filter by book ID"
+          },
+          {
+            "name": "use_regex",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Treat query as regex pattern",
+              "default": false,
+              "title": "Use Regex"
+            },
+            "description": "Treat query as regex pattern"
+          },
+          {
+            "name": "context_chars",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "Characters of context around match",
+              "default": 200,
+              "title": "Context Chars"
+            },
+            "description": "Characters of context around match"
+          },
+          {
+            "name": "return_lines",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Return line numbers instead of snippets",
+              "default": false,
+              "title": "Return Lines"
+            },
+            "description": "Return line numbers instead of snippets"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chapters/pronoun-check": {
+      "get": {
+        "tags": [
+          "Chapters"
+        ],
+        "summary": "Find Pronoun Mismatches",
+        "description": "Find potential pronoun mismatches for a character.\nSearches for character mentions and checks nearby pronouns.",
+        "operationId": "find_pronoun_mismatches_api_v1_chapters_pronoun_check_get",
+        "parameters": [
+          {
+            "name": "character_name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Character name to search for",
+              "title": "Character Name"
+            },
+            "description": "Character name to search for"
+          },
+          {
+            "name": "expected_pronouns",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Expected pronouns (he/him, she/her, they/them)",
+              "title": "Expected Pronouns"
+            },
+            "description": "Expected pronouns (he/him, she/her, they/them)"
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by project ID",
+              "title": "Project Id"
+            },
+            "description": "Filter by project ID"
+          },
+          {
+            "name": "book_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by book ID",
+              "title": "Book Id"
+            },
+            "description": "Filter by book ID"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chapters/batch": {
+      "get": {
+        "tags": [
+          "Chapters"
+        ],
+        "summary": "Get Chapters Batch",
+        "description": "Retrieve multiple chapters in one call.\nMore efficient than multiple individual requests.",
+        "operationId": "get_chapters_batch_api_v1_chapters_batch_get",
+        "parameters": [
+          {
+            "name": "chapter_ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Comma-separated chapter IDs",
+              "title": "Chapter Ids"
+            },
+            "description": "Comma-separated chapter IDs"
+          },
+          {
+            "name": "include_content",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Include Content"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chapters/{chapter_id}/spelling-check": {
+      "get": {
+        "tags": [
+          "Chapters"
+        ],
+        "summary": "Check Chapter Spelling",
+        "description": "Count American spellings in a chapter's content without transferring the content itself.\nFor a retrospective check on a chapter written before this feature existed.",
+        "operationId": "check_chapter_spelling_api_v1_chapters__chapter_id__spelling_check_get",
+        "parameters": [
+          {
+            "name": "chapter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Chapter Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chapters/{chapter_id}/convert-spelling": {
+      "post": {
+        "tags": [
+          "Chapters"
+        ],
+        "summary": "Convert Chapter Spelling",
+        "description": "Replace American spellings in a chapter's content with British equivalents.\nThe previous version is snapshotted to chapter history automatically.",
+        "operationId": "convert_chapter_spelling_api_v1_chapters__chapter_id__convert_spelling_post",
+        "parameters": [
+          {
+            "name": "chapter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Chapter Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/characters/batch": {
+      "post": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Create Characters Batch",
+        "description": "Create multiple characters in one transaction. More efficient than N individual calls.",
+        "operationId": "create_characters_batch_api_v1_characters_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/CharacterCreate"
+                },
+                "type": "array",
+                "title": "Characters"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CharacterResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Create Characters Batch Api V1 Characters Batch Post"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/characters/{character_id}": {
+      "get": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Read Character",
+        "operationId": "read_character_api_v1_characters__character_id__get",
+        "parameters": [
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Character Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/characters/{character_id}/spelling-check": {
+      "get": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Check Character Spelling",
+        "description": "Count American spellings in a character's description without transferring the\ndescription itself. For a retrospective check on a character written before this\nfeature existed.",
+        "operationId": "check_character_spelling_api_v1_characters__character_id__spelling_check_get",
+        "parameters": [
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Character Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/characters/{character_id}/convert-spelling": {
+      "post": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Convert Character Spelling",
+        "description": "Replace American spellings in a character's description with British equivalents.\nThe previous version is snapshotted to character history automatically.",
+        "operationId": "convert_character_spelling_api_v1_characters__character_id__convert_spelling_post",
+        "parameters": [
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Character Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/characters/{character_id}/portrait-image": {
+      "post": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Upload Character Portrait",
+        "description": "Upload a portrait image for a character.",
+        "operationId": "upload_character_portrait_api_v1_characters__character_id__portrait_image_post",
+        "parameters": [
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Character Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_character_portrait_api_v1_characters__character_id__portrait_image_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Delete Character Portrait",
+        "description": "Remove a character's portrait image.",
+        "operationId": "delete_character_portrait_api_v1_characters__character_id__portrait_image_delete",
+        "parameters": [
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Character Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/series/{series_id}/cover-image": {
+      "post": {
+        "tags": [
+          "Series"
+        ],
+        "summary": "Upload Series Cover",
+        "description": "Upload a cover image for a series.\n\nSecurity validations:\n- File size limit: 10MB\n- Allowed formats: JPEG, PNG, WebP\n- Image dimension limit: 5000x5000px\n- Validates actual image content (not just extension)",
+        "operationId": "upload_series_cover_api_v1_series__series_id__cover_image_post",
+        "parameters": [
+          {
+            "name": "series_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Series Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_series_cover_api_v1_series__series_id__cover_image_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/character-finder/chapters/{chapter_id}": {
+      "get": {
+        "tags": [
+          "Character Finder"
+        ],
+        "summary": "Find Characters In Chapter",
+        "description": "Find all characters from the book that appear in the chapter content.\n\nIntelligence:\n- Searches for character names and aliases\n- Uses word boundaries to avoid partial matches\n- Distinguishes between \"featured\" (physically present) and \"mentioned\" (talked about)\n- Detects dialogue attribution (\"said Alice\"), action verbs (\"Alice walked\")\n- Applies lower weight to names inside quotes (being talked about)\n- Returns context snippets showing where characters appear\n- Indicates which characters are already associated with the chapter",
+        "operationId": "find_characters_in_chapter_api_v1_character_finder_chapters__chapter_id__get",
+        "parameters": [
+          {
+            "name": "chapter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Chapter Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterFinderResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lore-folders/": {
+      "get": {
+        "tags": [
+          "Lore Folders"
+        ],
+        "summary": "Read Lore Folders",
+        "description": "Get lore folders, filtered by project_id.\n\nThis endpoint returns a tree structure of folders. If you want a flat\nlist of all folders, you can use the /lore-folders/flat endpoint.",
+        "operationId": "read_lore_folders_api_v1_lore_folders__get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoreFolderResponse"
+                  },
+                  "title": "Response Read Lore Folders Api V1 Lore Folders  Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lore-documents/batch": {
+      "post": {
+        "tags": [
+          "Lore Documents"
+        ],
+        "summary": "Create Lore Documents Batch",
+        "description": "Create multiple lore documents in one transaction. More efficient than N individual calls.",
+        "operationId": "create_lore_documents_batch_api_v1_lore_documents_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/LoreDocumentCreate"
+                },
+                "type": "array",
+                "title": "Documents"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoreDocumentResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Create Lore Documents Batch Api V1 Lore Documents Batch Post"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lore-documents/{document_id}/spelling-check": {
+      "get": {
+        "tags": [
+          "Lore Documents"
+        ],
+        "summary": "Check Lore Document Spelling",
+        "description": "Count American spellings in a lore document's content without transferring the content\nitself. For a retrospective check on a document written before this feature existed.",
+        "operationId": "check_lore_document_spelling_api_v1_lore_documents__document_id__spelling_check_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lore-documents/{document_id}/convert-spelling": {
+      "post": {
+        "tags": [
+          "Lore Documents"
+        ],
+        "summary": "Convert Lore Document Spelling",
+        "description": "Replace American spellings in a lore document's content with British equivalents.\nThe previous version is snapshotted to lore history automatically.",
+        "operationId": "convert_lore_document_spelling_api_v1_lore_documents__document_id__convert_spelling_post",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoreDocumentResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search/{engine}/{scope}": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Search",
+        "description": "Search chapters, lore, or characters with the chosen engine.\n\nResults are shaped per engine (see the engine's service): FTS adds ``rank``\nand ``snippet``; semantic adds ``distance``; hybrid adds ``rrf_score``.\nFilters that a scope does not support are ignored.",
+        "operationId": "search_api_v1_search__engine___scope__get",
+        "parameters": [
+          {
+            "name": "engine",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "fts",
+                "semantic",
+                "hybrid"
+              ],
+              "type": "string",
+              "description": "Search engine",
+              "title": "Engine"
+            },
+            "description": "Search engine"
+          },
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "chapters",
+                "lore",
+                "characters"
+              ],
+              "type": "string",
+              "description": "What to search",
+              "title": "Scope"
+            },
+            "description": "What to search"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Search query",
+              "title": "Q"
+            },
+            "description": "Search query"
+          },
+          {
+            "name": "k",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 50,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Number of results (default 5 for semantic, 10 otherwise)",
+              "title": "K"
+            },
+            "description": "Number of results (default 5 for semantic, 10 otherwise)"
+          },
+          {
+            "name": "book_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Restrict to a specific book",
+              "title": "Book Id"
+            },
+            "description": "Restrict to a specific book"
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Restrict to a specific project",
+              "title": "Project Id"
+            },
+            "description": "Restrict to a specific project"
+          },
+          {
+            "name": "folder_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Restrict to a specific folder",
+              "title": "Folder Id"
+            },
+            "description": "Restrict to a specific folder"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exports/publish": {
+      "post": {
+        "tags": [
+          "Exports"
+        ],
+        "summary": "Export Publish",
+        "description": "Export all publishable books to the publish folder (PUBLISH_DIR).\n\n```\n<publish dir>/\n  series-slug/\n    metadata.json     # Series metadata\n    series.png        # Series cover (if available)\n    book-slug/\n      metadata.json   # Book metadata\n      synopsis.txt    # Book synopsis\n      cover.png       # Book cover, plus cover.webp thumbnail if available\n      01-title.epub   # Generated EPUB of the latest published edition\n```\n\nOnly books with `publish_to_web=True`, a series and a published edition are exported.",
+        "operationId": "export_publish_api_v1_exports_publish_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishExportResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/exports/project/{project_id}/markdown": {
+      "get": {
+        "tags": [
+          "Exports"
+        ],
+        "summary": "Export Project As Markdown",
+        "description": "Export an entire project as a zip of Markdown files.\n\nStructure:\n```\nproject.md                                  # title + description\nbooks/<book>/[<act>/]NN-<chapter>.md        # chapters organised by act\nlore/<folder>/.../<document>.md             # lore tree mirrored as folders\ncharacters/<name>.md                        # one profile per character\n```",
+        "operationId": "export_project_as_markdown_api_v1_exports_project__project_id__markdown_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/backups/": {
+      "get": {
+        "tags": [
+          "Backups"
+        ],
+        "summary": "List Backups",
+        "description": "List existing backups, newest first.",
+        "operationId": "list_backups_api_v1_backups__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BackupInfo"
+                  },
+                  "type": "array",
+                  "title": "Response List Backups Api V1 Backups  Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Backups"
+        ],
+        "summary": "Create Backup",
+        "description": "Create a consistent snapshot of the database via ``VACUUM INTO``.\n\nReturns the new backup's details plus any older snapshots pruned by the\nretention policy (``BACKUP_KEEP``, default 7).",
+        "operationId": "create_backup_api_v1_backups__post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupCreateResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/status": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Status",
+        "operationId": "status_api_v1_auth_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login",
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Logout",
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Change Password",
+        "description": "Change the password. Every other session ends; this one is renewed.",
+        "operationId": "change_password_api_v1_auth_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/api-token": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Api Token Status",
+        "operationId": "api_token_status_api_v1_auth_api_token_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiTokenStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Create Api Token",
+        "description": "Create a token for the MCP server and scripts, replacing any existing one.",
+        "operationId": "create_api_token_api_v1_auth_api_token_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiTokenCreated"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Revoke Api Token",
+        "operationId": "revoke_api_token_api_v1_auth_api_token_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          }
+        }
+      }
+    },
+    "/ping": {
+      "get": {
+        "summary": "Rest Ping",
+        "operationId": "rest_ping_ping_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "Response Rest Ping Ping Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/debug/query-count/reset": {
+      "post": {
+        "summary": "Reset Query Count Endpoint",
+        "operationId": "reset_query_count_endpoint_debug_query_count_reset_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Reset Query Count Endpoint Debug Query Count Reset Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/debug/query-count": {
+      "get": {
+        "summary": "Get Query Count Endpoint",
+        "operationId": "get_query_count_endpoint_debug_query_count_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object",
+                  "title": "Response Get Query Count Endpoint Debug Query Count Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiTokenCreated": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "ApiTokenCreated"
+      },
+      "ApiTokenStatus": {
+        "properties": {
+          "exists": {
+            "type": "boolean",
+            "title": "Exists"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exists"
+        ],
+        "title": "ApiTokenStatus"
+      },
+      "AuthStatus": {
+        "properties": {
+          "authenticated": {
+            "type": "boolean",
+            "title": "Authenticated"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          }
+        },
+        "type": "object",
+        "required": [
+          "authenticated"
+        ],
+        "title": "AuthStatus"
+      },
+      "BackupCreateResponse": {
+        "properties": {
+          "backup": {
+            "$ref": "#/components/schemas/BackupInfo"
+          },
+          "pruned": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pruned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "backup",
+          "pruned"
+        ],
+        "title": "BackupCreateResponse"
+      },
+      "BackupInfo": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "size_bytes",
+          "created_at"
+        ],
+        "title": "BackupInfo"
+      },
+      "Body_upload_book_cover_api_v1_books__book_id__cover_image_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_book_cover_api_v1_books__book_id__cover_image_post"
+      },
+      "Body_upload_character_portrait_api_v1_characters__character_id__portrait_image_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_character_portrait_api_v1_characters__character_id__portrait_image_post"
+      },
+      "Body_upload_series_cover_api_v1_series__series_id__cover_image_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_series_cover_api_v1_series__series_id__cover_image_post"
+      },
+      "ChapterResponse": {
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 9999999
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "word_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word Count",
+            "default": 0
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "book_id": {
+            "type": "integer",
+            "title": "Book Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "american_spellings_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "American Spellings Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sequence",
+          "title",
+          "id",
+          "book_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ChapterResponse"
+      },
+      "CharacterCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "aliases": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aliases"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "skip_in_character_finder": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip In Character Finder",
+            "default": false
+          },
+          "is_favourite": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Favourite",
+            "default": false
+          },
+          "portrait_x": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait X",
+            "default": 50.0
+          },
+          "portrait_y": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Y",
+            "default": 20.0
+          },
+          "portrait_zoom": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Zoom",
+            "default": 1.0
+          },
+          "project_id": {
+            "type": "integer",
+            "title": "Project Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "project_id"
+        ],
+        "title": "CharacterCreate"
+      },
+      "CharacterFinderResponse": {
+        "properties": {
+          "chapter_id": {
+            "type": "integer",
+            "title": "Chapter Id"
+          },
+          "chapter_title": {
+            "type": "string",
+            "title": "Chapter Title"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/CharacterMatch"
+            },
+            "type": "array",
+            "title": "Matches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chapter_id",
+          "chapter_title",
+          "matches"
+        ],
+        "title": "CharacterFinderResponse",
+        "description": "Response from character finder."
+      },
+      "CharacterMatch": {
+        "properties": {
+          "character_id": {
+            "type": "integer",
+            "title": "Character Id"
+          },
+          "character_name": {
+            "type": "string",
+            "title": "Character Name"
+          },
+          "mention_count": {
+            "type": "integer",
+            "title": "Mention Count"
+          },
+          "contexts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Contexts"
+          },
+          "is_featured": {
+            "type": "boolean",
+            "title": "Is Featured"
+          },
+          "presence_score": {
+            "type": "number",
+            "title": "Presence Score"
+          },
+          "already_associated": {
+            "type": "boolean",
+            "title": "Already Associated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "character_id",
+          "character_name",
+          "mention_count",
+          "contexts",
+          "is_featured",
+          "presence_score",
+          "already_associated"
+        ],
+        "title": "CharacterMatch",
+        "description": "Character match result."
+      },
+      "CharacterResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "aliases": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aliases"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "skip_in_character_finder": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip In Character Finder",
+            "default": false
+          },
+          "is_favourite": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Favourite",
+            "default": false
+          },
+          "portrait_x": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait X",
+            "default": 50.0
+          },
+          "portrait_y": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Y",
+            "default": 20.0
+          },
+          "portrait_zoom": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Zoom",
+            "default": 1.0
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "project_id": {
+            "type": "integer",
+            "title": "Project Id"
+          },
+          "portrait_image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Image"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "american_spellings_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "American Spellings Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "project_id",
+          "created_at"
+        ],
+        "title": "CharacterResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LoginRequest": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "LoginRequest"
+      },
+      "LoreDocumentCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "folder_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder Id"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position",
+            "default": 0
+          },
+          "project_id": {
+            "type": "integer",
+            "title": "Project Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "project_id"
+        ],
+        "title": "LoreDocumentCreate"
+      },
+      "LoreDocumentListResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "project_id": {
+            "type": "integer",
+            "title": "Project Id"
+          },
+          "folder_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "content_preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Preview"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position",
+            "default": 0
+          },
+          "is_archived": {
+            "type": "boolean",
+            "title": "Is Archived",
+            "default": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "project_id",
+          "title",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LoreDocumentListResponse",
+        "description": "Response model for lore document lists without full content."
+      },
+      "LoreDocumentResponse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "folder_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder Id"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position",
+            "default": 0
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "project_id": {
+            "type": "integer",
+            "title": "Project Id"
+          },
+          "is_archived": {
+            "type": "boolean",
+            "title": "Is Archived",
+            "default": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "american_spellings_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "American Spellings Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "id",
+          "project_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LoreDocumentResponse"
+      },
+      "LoreFolderResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "parent_folder_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Folder Id"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position",
+            "default": 0
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "project_id": {
+            "type": "integer",
+            "title": "Project Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "subfolders": {
+            "items": {
+              "$ref": "#/components/schemas/LoreFolderResponse"
+            },
+            "type": "array",
+            "title": "Subfolders",
+            "default": []
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/LoreDocumentListResponse"
+            },
+            "type": "array",
+            "title": "Documents",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "project_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LoreFolderResponse"
+      },
+      "PasswordChange": {
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "title": "Current Password"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 12,
+            "title": "New Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "PasswordChange"
+      },
+      "PublishExportResponse": {
+        "properties": {
+          "series_exported": {
+            "type": "integer",
+            "title": "Series Exported"
+          },
+          "books_exported": {
+            "type": "integer",
+            "title": "Books Exported"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "output_dir": {
+            "type": "string",
+            "title": "Output Dir"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "series_exported",
+          "books_exported",
+          "errors",
+          "output_dir",
+          "message"
+        ],
+        "title": "PublishExportResponse",
+        "description": "Response from the publish export."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "projects",
+      "description": "Manage writing projects - the top-level organization unit"
+    },
+    {
+      "name": "series",
+      "description": "Manage series - collections of related books"
+    },
+    {
+      "name": "books",
+      "description": "Manage books including metadata and cover images"
+    },
+    {
+      "name": "acts",
+      "description": "Manage acts - organizational units within books"
+    },
+    {
+      "name": "chapters",
+      "description": "Manage chapters with content, word counts, and version history"
+    },
+    {
+      "name": "characters",
+      "description": "Manage characters with descriptions, aliases, and history tracking"
+    },
+    {
+      "name": "character-finder",
+      "description": "Intelligent character detection in chapter content"
+    },
+    {
+      "name": "book-characters",
+      "description": "Link characters to books with role information"
+    },
+    {
+      "name": "chapter-characters",
+      "description": "Link characters to specific chapters"
+    },
+    {
+      "name": "tags",
+      "description": "Organize content with a flexible tagging system"
+    },
+    {
+      "name": "lore-folders",
+      "description": "Hierarchical folders for organizing worldbuilding notes"
+    },
+    {
+      "name": "lore-documents",
+      "description": "Store worldbuilding notes and lore documents"
+    },
+    {
+      "name": "chapter-history",
+      "description": "Access historical versions of chapters"
+    },
+    {
+      "name": "character-history",
+      "description": "Access historical versions of characters"
+    }
+  ],
+  "servers": [
+    {
+      "url": "http://localhost:8001",
+      "description": "Docker dev server (api service, compose.yml)"
+    },
+    {
+      "url": "http://localhost:8001/api/v1",
+      "description": "Docker dev server (API v1)"
+    },
+    {
+      "url": "http://localhost:8000",
+      "description": "Native (non-Docker) dev server"
+    },
+    {
+      "url": "http://localhost:8000/api/v1",
+      "description": "Native (non-Docker) dev server (API v1)"
+    }
+  ]
+}

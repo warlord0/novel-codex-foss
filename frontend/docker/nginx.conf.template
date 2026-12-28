@@ -1,0 +1,45 @@
+# nginx.conf.template — rendered by the nginx image's entrypoint (envsubst)
+# API_UPSTREAM defaults to "api" (set in the Dockerfile); compose overrides it per profile.
+server {
+    listen 80;
+    server_name localhost;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Must cover portrait uploads (frontend MAX_IMAGE_SIZE / backend MAX_FILE_SIZE = 10MB)
+    client_max_body_size 10m;
+
+    # API proxy — no trailing slash on proxy_pass: the backend serves under
+    # /api/v1 itself, so the URI must pass through unchanged
+    #
+    # proxy_buffering off + a longer read timeout: nginx buffers the whole
+    # backend response by default, which would silently swallow the AI
+    # drafting endpoint's SSE stream (POST /ai/draft) into one blob
+    # delivered only after the backend closes the connection.
+    location /api/v1/ {
+        proxy_pass http://${API_UPSTREAM}:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_buffering off;
+        proxy_read_timeout 300s;
+    }
+
+    # Character portraits are served by the backend's /uploads static mount
+    location /uploads/ {
+        proxy_pass http://${API_UPSTREAM}:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # GraphQL (Lore) — same no-trailing-slash-rewrite reasoning as /api/v1/
+    location /graphql/ {
+        proxy_pass http://${API_UPSTREAM}:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # SPA fallback
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

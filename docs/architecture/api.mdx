@@ -1,0 +1,140 @@
+---
+title: "API Reference"
+---
+
+Novel Codex exposes two APIs: a REST API (FastAPI, `/api/v1/`) and a GraphQL API (Ariadne, `/graphql`). The frontend is entirely GraphQL now; REST remains the live interface for the MCP server, exports, backups, and every domain the [in-progress GraphQL migration](graphql-poc-proposal) hasn't reached yet — see that proposal for which is which.
+
+## Documentation Options
+
+### Native reference (recommended)
+
+The [REST API reference](/api-reference) and [GraphQL reference](/graphql-reference) are generated directly from `api/openapi.json` and `api/graphql_app/schema.graphql` — one real page per operation/type, with a live Try It panel, kept accurate by construction rather than hand-maintained.
+
+The REST spec needs a manual refresh when routes change (`npm run docs:export`, needs the API container running) — `git log` on `api/openapi.json` vs. `api/routes/` shows whether it's due. The GraphQL schema can't go stale the same way: it's the literal file Ariadne loads to build the API.
+
+### Interactive Documentation (Runtime)
+
+When the backend is running, visit:
+
+- **Swagger UI**: [http://localhost:8000/docs](http://localhost:8000/docs) (native) / [http://localhost:8001/docs](http://localhost:8001/docs) (Docker) - Interactive API explorer
+- **ReDoc**: [http://localhost:8000/redoc](http://localhost:8000/redoc) (native) / [http://localhost:8001/redoc](http://localhost:8001/redoc) (Docker) - Alternative documentation view
+- **GraphQL Playground**: [http://localhost:8000/graphql](http://localhost:8000/graphql) (native) / [http://localhost:8001/graphql](http://localhost:8001/graphql) (Docker) - dev-only, gated by `IS_DEV`
+
+:::tip
+These always reflect exactly what your running instance serves, REST or GraphQL — useful alongside the native reference above, not instead of it.
+:::
+
+## Base URL
+
+All endpoints are prefixed with `/api/v1/`:
+
+```text
+http://localhost:8000/api/v1/{endpoint}
+```
+
+## Authentication
+
+There is a single owner, so authentication only decides whether a request may use the API at all; there are no per-user permissions. Every route except `POST /api/v1/auth/login`, `GET /api/v1/auth/status` and the frontend files requires one of:
+
+- a **session cookie**, from `POST /api/v1/auth/login` with `{"password": "..."}` (14 days, `HttpOnly`)
+- an **API token**, sent as `Authorization: Bearer <token>`, made with `POST /api/v1/auth/api-token`
+
+The password and token endpoints (`/auth/password`, `/auth/api-token`) accept a session only, so a leaked token cannot change the password. Unauthenticated requests get `401`.
+
+## Common Patterns
+
+### Filtering
+
+Many endpoints support query parameters for filtering:
+
+```text
+GET /api/v1/books/?project_id=1
+GET /api/v1/chapters/?book_id=5
+GET /api/v1/characters/?project_id=1
+```
+
+### Response Format
+
+All responses follow consistent patterns:
+
+**Success (200/201):**
+
+```json
+{
+  "id": 123,
+  "field": "value",
+  ...
+}
+```
+
+**List (200):**
+
+```json
+[
+  {"id": 1, ...},
+  {"id": 2, ...}
+]
+```
+
+**Error (4xx/5xx):**
+
+```json
+{
+  "detail": "Error message"
+}
+```
+
+### Request IDs
+
+All responses include an `X-Request-ID` header for debugging:
+
+```text
+X-Request-ID: 550e8400-e29b-41d4-a716-446655440000
+```
+
+See logs for request tracking via this ID.
+
+## Error Codes
+
+| Code | Meaning                                 |
+| ---- | --------------------------------------- |
+| 200  | Success                                 |
+| 201  | Created                                 |
+| 204  | No Content (successful deletion)        |
+| 400  | Bad Request (validation error)          |
+| 404  | Not Found                               |
+| 413  | Payload Too Large (file upload)         |
+| 422  | Unprocessable Entity (validation error) |
+| 500  | Internal Server Error                   |
+
+## Validation
+
+Request validation is handled by Pydantic schemas in `api/schemas.py`.
+
+Common validation rules:
+
+- Required fields must be present
+- String lengths are validated
+- Foreign keys must reference existing records
+- Dates must be valid ISO 8601 format
+
+## CORS
+
+CORS is configured for allowed origins (see [Configuration](../getting-started/configuration)).
+
+Default allowed origins:
+
+- `http://localhost:5173`
+- `http://127.0.0.1:5173`
+- `http://localhost:8080`
+- `http://127.0.0.1:8080`
+
+## Rate Limiting
+
+No rate limiting is currently implemented. Consider adding for production deployments.
+
+## Next Steps
+
+- [Database Schema](database) - Understand the data model
+- [Frontend Architecture](frontend) - How the UI consumes the API
+- [Testing](../development/testing) - API test coverage

@@ -1,0 +1,368 @@
+---
+title: "Database Schema"
+---
+
+Novel Codex uses SQLAlchemy ORM with support for both SQLite (development) and PostgreSQL (production).
+
+## Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    Project ||--o{ Book : contains
+    Project ||--o{ Series : contains
+    Project ||--o{ Character : contains
+    Project ||--o{ Tag : contains
+    Project ||--o{ LoreFolder : contains
+    Project ||--o{ LoreDocument : contains
+
+    Series ||--o{ Book : groups
+
+    Book ||--o{ Chapter : contains
+    Book ||--o{ Act : structures
+    Book ||--o{ BookCharacter : features
+    Book ||--o{ TagBook : tagged_with
+
+    Chapter ||--o{ ChapterCharacter : mentions
+    Chapter ||--o{ TagChapter : tagged_with
+    Chapter ||--o| ChapterHistory : versioned_as
+
+    Character ||--o{ BookCharacter : appears_in
+    Character ||--o{ ChapterCharacter : mentioned_in
+    Character ||--o{ TagCharacter : tagged_with
+    Character ||--o| CharacterHistory : versioned_as
+
+    Tag ||--o{ TagBook : tags
+    Tag ||--o{ TagChapter : tags
+    Tag ||--o{ TagCharacter : tags
+    Tag ||--o{ TagSeries : tags
+
+    Series ||--o{ TagSeries : tagged_with
+
+    LoreFolder ||--o{ LoreDocument : contains
+    LoreFolder ||--o{ LoreFolder : contains_subfolders
+```
+
+## Core Tables
+
+### Project
+
+Top-level container for all content.
+
+| Column      | Type     | Description          |
+| ----------- | -------- | -------------------- |
+| id          | Integer  | Primary key          |
+| title       | String   | Project name         |
+| description | Text     | Optional description |
+| created_at  | DateTime | Creation timestamp   |
+
+**Relationships:** books, series, characters, tags, lore_folders, lore_documents
+
+**Location:** `api/models/__init__.py:21-35`
+
+### Series
+
+Groups related books in order.
+
+| Column      | Type     | Description            |
+| ----------- | -------- | ---------------------- |
+| id          | Integer  | Primary key            |
+| project_id  | Integer  | Foreign key to Project |
+| title       | String   | Series name            |
+| description | Text     | Optional description   |
+| created_at  | DateTime | Creation timestamp     |
+
+**Relationships:** project, books, tag_links
+
+**Location:** `api/models/__init__.py:37-51`
+
+### Book
+
+Individual novel or work.
+
+| Column         | Type     | Description                         |
+| -------------- | -------- | ----------------------------------- |
+| id             | Integer  | Primary key                         |
+| project_id     | Integer  | Foreign key to Project              |
+| series_id      | Integer  | Foreign key to Series (nullable)    |
+| series_number  | Integer  | Order in series (nullable)          |
+| title          | String   | Book title                          |
+| cover_image    | String   | Path to cover image file (nullable) |
+| word_count     | Integer  | Total word count (aggregated)       |
+| created_at     | DateTime | Creation timestamp                  |
+| updated_at     | DateTime | Last modification                   |
+| published_date | DateTime | Publication date (nullable)         |
+
+**Relationships:** project, series, acts, chapters, character_links, tag_links
+
+**Cascades:** Deleting a book deletes all acts, chapters, and link records
+
+**Location:** `api/models/__init__.py:53-78`
+
+### Act
+
+Structural divisions within books (Act 1, Act 2, etc.).
+
+| Column            | Type     | Description                       |
+| ----------------- | -------- | --------------------------------- |
+| id                | Integer  | Primary key                       |
+| book_id           | Integer  | Foreign key to Book               |
+| title             | String   | Act name                          |
+| sequence          | Integer  | Display order                     |
+| starts_at_chapter | Integer  | Chapter sequence where act begins |
+| description       | Text     | Optional description              |
+| created_at        | DateTime | Creation timestamp                |
+| updated_at        | DateTime | Last modification                 |
+
+**Relationships:** book
+
+**Location:** `api/models/__init__.py:80-95`
+
+### Chapter
+
+Content units within books.
+
+| Column     | Type     | Description                 |
+| ---------- | -------- | --------------------------- |
+| id         | Integer  | Primary key                 |
+| sequence   | Integer  | Display order within book   |
+| book_id    | Integer  | Foreign key to Book         |
+| title      | String   | Chapter title               |
+| content    | Text     | Markdown content (nullable) |
+| word_count | Integer  | Word count (calculated)     |
+| created_at | DateTime | Creation timestamp          |
+| updated_at | DateTime | Last modification           |
+
+**Relationships:** book, chapter_character_links, tag_links
+
+**Versioning:** Changes saved to ChapterHistory table
+
+**Location:** `api/models/__init__.py:97-116`
+
+### Character
+
+Project-wide character database.
+
+| Column                   | Type     | Description                         |
+| ------------------------ | -------- | ----------------------------------- |
+| id                       | Integer  | Primary key                         |
+| project_id               | Integer  | Foreign key to Project              |
+| name                     | String   | Character name                      |
+| aliases                  | String   | Alternative names (comma-separated) |
+| description              | Text     | Character details                   |
+| skip_in_character_finder | Boolean  | Exclude from auto-detection         |
+| created_at               | DateTime | Creation timestamp                  |
+| updated_at               | DateTime | Last modification                   |
+
+**Relationships:** project, chapter_character_links, book_links, tag_links
+
+**Versioning:** Changes saved to CharacterHistory table
+
+**Location:** `api/models/__init__.py:118-141`
+
+## Association Tables
+
+### BookCharacter
+
+Links characters to books they appear in.
+
+| Column       | Type     | Description                          |
+| ------------ | -------- | ------------------------------------ |
+| id           | Integer  | Primary key                          |
+| book_id      | Integer  | Foreign key to Book                  |
+| character_id | Integer  | Foreign key to Character             |
+| role         | String   | Character role (e.g., "protagonist") |
+| notes        | Text     | Book-specific character notes        |
+| created_at   | DateTime | Creation timestamp                   |
+
+**Location:** `api/models/__init__.py:143-160`
+
+### ChapterCharacter
+
+Links characters to chapters they're mentioned in.
+
+| Column       | Type     | Description              |
+| ------------ | -------- | ------------------------ |
+| id           | Integer  | Primary key              |
+| chapter_id   | Integer  | Foreign key to Chapter   |
+| character_id | Integer  | Foreign key to Character |
+| notes        | Text     | Chapter-specific notes   |
+| created_at   | DateTime | Creation timestamp       |
+
+**Unique Constraint:** (chapter_id, character_id)
+
+**Location:** `api/models/__init__.py:162-188`
+
+### Tag Association Tables
+
+Four similar tables link tags to different entities:
+
+- **TagBook**: Links tags to books
+- **TagChapter**: Links tags to chapters
+- **TagCharacter**: Links tags to characters
+- **TagSeries**: Links tags to series
+
+All follow the same pattern with: id, tag_id, entity_id, created_at
+
+**Location:** `api/models/__init__.py:220-279`
+
+## Tag System
+
+### Tag
+
+Flexible labeling system.
+
+| Column     | Type     | Description                         |
+| ---------- | -------- | ----------------------------------- |
+| id         | Integer  | Primary key                         |
+| project_id | Integer  | Foreign key to Project              |
+| name       | String   | Tag label                           |
+| color      | String   | Hex color for UI display (nullable) |
+| created_at | DateTime | Creation timestamp                  |
+
+**Relationships:** project, book_links, chapter_links, character_links, series_links
+
+**Location:** `api/models/__init__.py:190-218`
+
+## History Tables
+
+### ChapterHistory
+
+Snapshots of chapter changes.
+
+| Column             | Type     | Description                    |
+| ------------------ | -------- | ------------------------------ |
+| id                 | Integer  | Primary key                    |
+| chapter_id         | Integer  | Reference to Chapter (not FK)  |
+| sequence           | Integer  | Chapter sequence at that time  |
+| book_id            | Integer  | Book ID at that time           |
+| title              | String   | Chapter title                  |
+| content            | Text     | Full content snapshot          |
+| word_count         | Integer  | Word count at that time        |
+| created_at         | DateTime | Original creation time         |
+| updated_at         | DateTime | Original update time           |
+| history_created_at | DateTime | When this snapshot was created |
+
+**Note:** Not a foreign key relationship to allow history after chapter deletion
+
+**Location:** `api/models/__init__.py:282-295`
+
+### CharacterHistory
+
+Snapshots of character changes.
+
+| Column             | Type     | Description                     |
+| ------------------ | -------- | ------------------------------- |
+| id                 | Integer  | Primary key                     |
+| character_id       | Integer  | Reference to Character (not FK) |
+| project_id         | Integer  | Project ID at that time         |
+| name               | String   | Character name                  |
+| aliases            | String   | Aliases at that time            |
+| description        | Text     | Description snapshot            |
+| created_at         | DateTime | Original creation time          |
+| updated_at         | DateTime | Original update time            |
+| history_created_at | DateTime | When this snapshot was created  |
+
+**Location:** `api/models/__init__.py:297-309`
+
+## Lore System
+
+### LoreFolder
+
+Hierarchical folder structure for worldbuilding notes.
+
+| Column           | Type     | Description                          |
+| ---------------- | -------- | ------------------------------------ |
+| id               | Integer  | Primary key                          |
+| project_id       | Integer  | Foreign key to Project               |
+| parent_folder_id | Integer  | Foreign key to LoreFolder (nullable) |
+| name             | String   | Folder name                          |
+| position         | Integer  | Manual ordering within parent        |
+| created_at       | DateTime | Creation timestamp                   |
+| updated_at       | DateTime | Last modification                    |
+
+**Relationships:** project, parent (self-referential), subfolders, documents
+
+**Location:** `api/models/__init__.py:311-334`
+
+### LoreDocument
+
+Markdown documents for worldbuilding.
+
+| Column     | Type     | Description                          |
+| ---------- | -------- | ------------------------------------ |
+| id         | Integer  | Primary key                          |
+| project_id | Integer  | Foreign key to Project               |
+| folder_id  | Integer  | Foreign key to LoreFolder (nullable) |
+| title      | String   | Document title                       |
+| content    | Text     | Markdown content (nullable)          |
+| position   | Integer  | Manual ordering within folder        |
+| created_at | DateTime | Creation timestamp                   |
+| updated_at | DateTime | Last modification                    |
+
+**Relationships:** project, folder
+
+**Location:** `api/models/__init__.py:336-357`
+
+## Database Configuration
+
+Configuration is in `api/database.py`:
+
+- **Connection pooling** with health checks (`pool_pre_ping=True`)
+- **SQLite specific**: `check_same_thread=False` for FastAPI compatibility
+- **Environment-based**: `DATABASE_URL` environment variable
+
+## Migration Management
+
+Alembic handles schema changes. Migrations in `api/alembic/versions/`.
+
+Notable migrations:
+
+- `a4f6ffeae135`: Initial database structure
+- `3d428b397dcf`: Added history tables
+- `e8571ddd9a86`: Added skip_in_character_finder flag
+- `36ec4f635741`: Added cover_image to books
+- `e35b97c91433`: Added lore system
+- `790b882b6c8a`: Added acts table
+
+## Indexing Strategy
+
+SQLite and PostgreSQL automatically index:
+
+- Primary keys
+- Foreign keys
+- Unique constraints
+
+No additional indexes are currently defined, but could be added for:
+
+- Character name lookups
+- Chapter content full-text search
+- Tag name searches
+
+## Data Integrity
+
+### Cascade Deletes
+
+Relationships use `cascade="all, delete-orphan"` to ensure:
+
+- Deleting a project removes all books, characters, tags, etc.
+- Deleting a book removes its chapters and acts
+- Deleting associations doesn't orphan join table records
+
+### Constraints
+
+- **NOT NULL** on required fields (name, title, foreign keys)
+- **Unique constraints** where appropriate (chapter-character pairs)
+- **Check constraints**: None currently, but could add word_count >= 0
+
+## Performance Notes
+
+- **Word counts** are calculated and stored, not computed on query
+- **Timestamps** use database defaults where possible
+- **Relationships** are lazily loaded by default
+- **History records** grow over time; consider archival for large projects
+
+## Next Steps
+
+- [API Reference](api) - How to interact with these tables
+- [Character Finder](../user-guide/character-finder) - How character detection works
+- [Contributing](../../CONTRIBUTING.md) - Adding new fields or tables

@@ -1,0 +1,40 @@
+/* Light mode adapted from novel-codex's daisyUI "light" theme (its default)
+   (source: frontend/node_modules/daisyui/themes.css, [data-theme=light]).
+   Muted-foreground/border are hand-derived the same way as the dark block
+   below: same hue/chroma as their source token, lightness shifted so the
+   token still contrasts against --blume-background in this mode. */
+:root {
+  --blume-background: oklch(100% 0 0); /* light base-100 */
+  --blume-foreground: oklch(21% 0.006 285.885); /* light base-content */
+  --blume-muted: oklch(98% 0 0); /* light base-200 */
+  --blume-muted-foreground: oklch(
+    39% 0.005 285.885
+  ); /* lightened base-content, dimmed for secondary text */
+  --blume-border: oklch(
+    83% 0 0
+  ); /* darkened light base-300, for visibility under the background */
+  --blume-accent: oklch(45% 0.24 277.023); /* light primary */
+  --blume-accent-foreground: oklch(
+    93% 0.034 272.788
+  ); /* light primary-content */
+  --blume-action: oklch(65% 0.241 354.308); /* light secondary */
+  --blume-code-background: oklch(95% 0 0); /* light base-300 */
+}
+
+/* Dark mode adapted from novel-codex's daisyUI "dim" theme
+   (source: node_modules/daisyui/themes.css, [data-theme=dim]) */
+:root[data-theme="dark"] {
+  --blume-background: oklch(30.857% 0.023 264.149); /* dim base-100 */
+  --blume-foreground: oklch(82.901% 0.031 222.959); /* dim base-content */
+  --blume-muted: oklch(28.036% 0.019 264.182); /* dim base-200 */
+  --blume-muted-foreground: oklch(65% 0.025 222.959); /* dimmed base-content */
+  --blume-border: oklch(
+    38% 0.018 262.177
+  ); /* lightened dim base-300, for visibility over the background */
+  --blume-accent: oklch(86.133% 0.141 139.549); /* dim primary */
+  --blume-accent-foreground: oklch(
+    17.226% 0.028 139.549
+  ); /* dim primary-content */
+  --blume-action: oklch(73.375% 0.165 35.353); /* dim secondary */
+  --blume-code-background: oklch(26.346% 0.018 262.177); /* dim base-300 */
+}

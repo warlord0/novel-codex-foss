@@ -1,0 +1,36 @@
+# Copy to compose.local.yml (gitignored) and adjust. It adds your own Ollama and
+# LanguageTool, running as separate Docker projects, to the dev stack:
+#   docker compose -f compose.dev.yml -f compose.local.yml --profile dev up -d
+#
+# Ollama on the host instead? Skip the networks and set
+#   OLLAMA_BASE_URL=http://host.docker.internal:11434
+# in .env, plus the extra_hosts line shown on the api service below.
+services:
+  api:
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - LANGUAGETOOL_URL=http://languagetool:8081
+    networks:
+      - default
+      - ollama-net
+      - languagetool-net
+    # extra_hosts:
+    #   - host.docker.internal:host-gateway
+  mcp-server:
+    networks:
+      - default
+      - ollama-net
+  api-prod:
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+    networks:
+      - default
+      - ollama-net
+
+networks:
+  ollama-net:
+    external: true
+    name: ollama-net
+  languagetool-net:
+    external: true
+    name: languagetool_default

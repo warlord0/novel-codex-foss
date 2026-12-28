@@ -1,0 +1,12 @@
+# Local data and caches stay out of the image; compose mounts what it needs.
+**/*.db
+**/*.db-*
+backups/
+# Contents only: the app expects the directory and cannot create it in /app.
+uploads/*
+**/.env*
+.venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+htmlcov/

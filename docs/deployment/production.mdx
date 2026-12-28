@@ -1,0 +1,416 @@
+---
+title: "Production Deployment"
+---
+
+Guide for deploying Novel Codex in production environments.
+
+## Recommended: the Docker image
+
+The simplest production setup is the single image from `compose.yml`: the API and the built frontend on one port, with migrations applied on start and all data in one volume. See [Docker Compose](docker) for running, updating and backing it up. Put a reverse proxy (Caddy or nginx) in front for HTTPS. The rest of this page covers running without Docker.
+
+:::warning
+Novel Codex has one owner login. Put it behind HTTPS (a reverse proxy such as Caddy or nginx) if it is reachable beyond your own network, because the password and session cookie travel with every request. See [Logging in](docker#logging-in) for the first-start password, changing it and API tokens.
+:::
+
+## Production Checklist
+
+### Required
+
+- [ ] Confirm SQLite is the production database (PostgreSQL support is paused)
+- [ ] Set specific CORS origins (not wildcards)
+- [ ] Use HTTPS for all connections
+- [ ] Store `.env` outside version control
+- [ ] Configure firewall rules
+- [ ] Set up regular backups
+- [ ] Enable error monitoring
+
+### Recommended
+
+- [ ] Serve over HTTPS and change the generated password under Account
+- [ ] Configure rate limiting
+- [ ] Set up CDN for static files
+- [ ] Enable database connection pooling
+- [ ] Configure log aggregation
+- [ ] Set up health check monitoring
+- [ ] Use reverse proxy (nginx/Caddy)
+- [ ] Enable GZIP compression
+
+## Database Setup
+
+### SQLite
+
+SQLite is the only supported database. Point `DATABASE_URL` at a file on persistent storage, for example `sqlite:////var/lib/novel-codex/novel_codex.db`.
+
+### Run Migrations
+
+```bash
+cd api
+alembic upgrade head
+```
+
+## Environment Configuration
+
+Create `/etc/novel-codex/.env`:
+
+```bash
+# Database
+DATABASE_URL=sqlite:////var/lib/novel-codex/novel_codex.db
+
+# CORS - Set to your domain(s)
+ALLOWED_ORIGINS=https://yourdomain.com
+
+ENVIRONMENT=production
+```
+
+Secure the file:
+
+```bash
+sudo chown novel-codex:novel-codex /etc/novel-codex/.env
+sudo chmod 600 /etc/novel-codex/.env
+```
+
+## Web Server Setup
+
+### Option 1: Nginx + Uvicorn
+
+**Uvicorn with systemd:**
+
+Create `/etc/systemd/system/novel-codex.service`:
+
+```ini
+[Unit]
+Description=Novel Codex API
+After=network.target
+
+[Service]
+Type=simple
+User=novel-codex
+WorkingDirectory=/opt/novel-codex/api
+EnvironmentFile=/etc/novel-codex/.env
+ExecStart=/opt/novel-codex/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --workers 4
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable and start:
+
+```bash
+sudo systemctl enable novel-codex
+sudo systemctl start novel-codex
+```
+
+**Nginx configuration:**
+
+Create `/etc/nginx/sites-available/novel-codex`:
+
+```nginx
+server {
+    listen 80;
+    server_name yourdomain.com;
+    return 301 https://$server_name$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name yourdomain.com;
+
+    ssl_certificate /etc/letsencrypt/live/yourdomain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/yourdomain.com/privkey.pem;
+
+    # Frontend
+    location / {
+        root /opt/novel-codex/frontend/dist;
+        try_files $uri $uri/ /index.html;
+        gzip on;
+        gzip_types text/plain text/css application/json application/javascript;
+    }
+
+    # API
+    location /api/ {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Uploads
+    location /uploads/ {
+        alias /opt/novel-codex/api/uploads/;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    client_max_body_size 10M;
+}
+```
+
+Enable site:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/novel-codex /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+### Option 2: Caddy (Simpler)
+
+Create `Caddyfile`:
+
+```caddy
+yourdomain.com {
+    # Frontend
+    root * /opt/novel-codex/frontend/dist
+    try_files {path} /index.html
+    file_server
+
+    # API
+    reverse_proxy /api/* localhost:8000
+
+    # Uploads
+    handle /uploads/* {
+        root * /opt/novel-codex/api
+        file_server
+    }
+
+    encode gzip
+}
+```
+
+## SSL/TLS Certificates
+
+### Let's Encrypt with Certbot
+
+```bash
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d yourdomain.com
+```
+
+Auto-renewal is configured automatically.
+
+## Application Deployment
+
+### 1. Build Frontend
+
+Build the static files and serve them with your web server:
+
+```bash
+cd frontend
+npm ci
+npm run build
+# Output in frontend/dist/
+```
+
+To serve them from the API instead, copy `frontend/dist/` to `api/static/`; the API mounts that folder at `/` when it exists (this is what the Docker image does).
+
+### 2. Install Backend
+
+```bash
+cd /opt/novel-codex/api
+uv venv
+source .venv/bin/activate
+uv pip install -r requirements.txt
+```
+
+### 3. Run Migrations
+
+```bash
+cd api
+alembic upgrade head
+```
+
+### 4. Start Services
+
+```bash
+sudo systemctl start novel-codex
+sudo systemctl start nginx
+```
+
+## Monitoring
+
+### Health Checks
+
+Create a monitoring endpoint or check:
+
+```bash
+curl -f https://yourdomain.com/api/v1/projects/ || alert
+```
+
+### Log Monitoring
+
+Check logs:
+
+```bash
+sudo journalctl -u novel-codex -f
+```
+
+Configure log rotation:
+
+```bash
+# /etc/logrotate.d/novel-codex
+/var/log/novel-codex/*.log {
+    daily
+    rotate 30
+    compress
+    delaycompress
+    missingok
+    notifempty
+}
+```
+
+### Error Tracking
+
+Consider integrating:
+
+- Sentry for error tracking
+- Prometheus for metrics
+- Grafana for visualization
+
+## Backups
+
+### Database Backups
+
+The API creates transactionally-consistent SQLite snapshots via `VACUUM INTO`:
+
+```bash
+# Create a snapshot (also prunes old ones per BACKUP_KEEP, default 7)
+curl -X POST http://localhost:8000/api/v1/backups/
+
+# List existing snapshots
+curl http://localhost:8000/api/v1/backups/
+```
+
+Snapshots land in `BACKUP_DIR` (default: a `backups/` directory beside the
+database file, which is `/data/backups/` in the Docker image).
+
+Add to crontab for a daily snapshot:
+
+```bash
+0 2 * * * curl -fsS -X POST http://localhost:8000/api/v1/backups/ > /dev/null
+```
+
+:::note
+The database runs in WAL mode, so copying the raw `.db` file alone can miss
+un-checkpointed writes. Point external backup tools (restic, rsync, etc.) at
+the snapshot files rather than the live database, or include the `-wal` and
+`-shm` files alongside it.
+:::
+
+Environment variables:
+
+| Variable      | Default                  | Purpose                          |
+| ------------- | ------------------------ | -------------------------------- |
+| `BACKUP_DIR`  | `<db directory>/backups` | Where snapshots are written      |
+| `BACKUP_KEEP` | `7`                      | Snapshots retained after pruning |
+
+### File Backups
+
+Backup uploads directory:
+
+```bash
+rsync -av /opt/novel-codex/api/uploads/ /backups/novel-codex/uploads/
+```
+
+## Security Hardening
+
+### Firewall
+
+```bash
+sudo ufw allow 22/tcp    # SSH
+sudo ufw allow 80/tcp    # HTTP
+sudo ufw allow 443/tcp   # HTTPS
+sudo ufw enable
+```
+
+### Application User
+
+Run as non-privileged user:
+
+```bash
+sudo useradd -r -s /bin/false novel-codex
+sudo chown -R novel-codex:novel-codex /opt/novel-codex
+```
+
+### Rate Limiting
+
+Add to nginx config:
+
+```nginx
+limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;
+
+location /api/ {
+    limit_req zone=api burst=20 nodelay;
+    proxy_pass http://127.0.0.1:8000;
+}
+```
+
+### Security Headers
+
+```nginx
+add_header X-Frame-Options "SAMEORIGIN";
+add_header X-Content-Type-Options "nosniff";
+add_header X-XSS-Protection "1; mode=block";
+```
+
+## Performance Optimization
+
+### Database Indexing
+
+Monitor slow queries and add indexes as needed.
+
+### Caching
+
+Add caching layer with Redis for:
+
+- Project metadata
+- Character data
+- Frequent queries
+
+### CDN
+
+Use CDN for static assets (frontend build files).
+
+## Updates and Maintenance
+
+### Update Process
+
+1. Backup database and files
+2. Pull latest code
+3. Install dependencies
+4. Run migrations
+5. Build frontend
+6. Restart services
+7. Test thoroughly
+
+### Zero-Downtime Updates
+
+Use multiple workers and rolling restarts.
+
+## Troubleshooting
+
+### Check Service Status
+
+```bash
+sudo systemctl status novel-codex
+```
+
+### View Logs
+
+```bash
+sudo journalctl -u novel-codex -n 100
+```
+
+### Database Connection Issues
+
+Check that the database file exists, is writable by the `novel-codex` user, and that the migrations have been applied (`alembic upgrade head`).
+
+### Permission Issues
+
+Ensure novel-codex user has access to required directories.
+
+## Next Steps
+
+- [Docker Deployment](docker)
+- [Configuration Guide](../getting-started/configuration)

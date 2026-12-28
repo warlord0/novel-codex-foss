@@ -1,0 +1,18 @@
+apis:
+  novel-codex@v1:
+    root: api/openapi.json
+    rules:
+      # Linting rules for API documentation quality
+      # More permissive rules to work with generated FastAPI specs
+      operation-description: warn
+      operation-tag-defined: warn
+      no-example-value-and-externalValue: warn
+      operation-operationId-unique: error
+      operation-operationId: warn
+      path-parameters-defined: error
+      no-unresolved-refs: error
+      no-invalid-media-type-examples: warn
+      tag-description: off
+      info-contact: off
+      info-license: off
+      no-path-trailing-slash: off # FastAPI generates these by default

@@ -1,0 +1,219 @@
+---
+title: "Configuration"
+---
+
+Novel Codex uses environment variables for configuration. This guide covers all available configuration options.
+
+## Environment Variables
+
+With Docker, put settings in a `.env` file next to `compose.yml` (copy `.env.example`). Only a few matter:
+
+```bash
+PORT=8000                                # port on your machine
+OLLAMA_BASE_URL=http://ollama:11434      # semantic search; empty turns it off
+LANGUAGETOOL_URL=http://languagetool:8081  # spelling cross-check; empty turns it off
+```
+
+The image sets `DATABASE_URL` and `ENVIRONMENT` itself, and the API serves the frontend, so CORS needs no changes. The rest of this page applies mainly to running from source, where the same variables are read from the environment or a `.env` file.
+
+## Configuration Options
+
+### Database
+
+#### DATABASE_URL
+
+Connection string for the database.
+
+- **SQLite** (default): `sqlite:///./api/novel_codex.db`
+- **PostgreSQL**: not installed. Add the `psycopg` driver before using it.
+- **Format**: Standard SQLAlchemy connection strings
+
+:::note
+For SQLite, the path is relative to the `api/` directory.
+:::
+
+### CORS
+
+#### ALLOWED_ORIGINS
+
+Comma-separated list of allowed frontend origins.
+
+- **Default**: `http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080`
+- **Production**: Set to your domain(s), e.g., `https://myapp.com`
+
+:::warning
+Never use `*` for CORS origins in production. Always specify exact domains.
+:::
+
+### Environment
+
+#### ENVIRONMENT
+
+`development` (default) or `production`. Production hides stack traces from GraphQL error responses and the dev-only benchmark routes. The Docker image sets it to `production`.
+
+### Semantic search
+
+#### OLLAMA_BASE_URL
+
+Address of an [Ollama](https://ollama.com) server used to embed text for semantic search.
+
+- **From source default**: `http://localhost:11434`
+- **Docker default**: empty, which switches semantic search off. Full-text search is unaffected.
+
+#### OLLAMA_EMBED_MODEL
+
+Embedding model, `nomic-embed-text` by default. The vector tables are sized for its 768 dimensions, so changing the model also means changing the table size and re-indexing everything.
+
+### Spelling
+
+#### LANGUAGETOOL_URL
+
+Address of a [LanguageTool](https://languagetool.org) server, for example `http://languagetool:8081`. When set, each American spelling found by the built-in word list is confirmed by LanguageTool before it is reported, which removes false hits such as character names. Empty (the default) uses the word list alone, and so does an unreachable server, with a warning in the log.
+
+### Books
+
+#### AUTHOR_NAME
+
+The author and publisher name written into exported EPUBs (title page, copyright line and metadata). Left out if empty.
+
+#### BOOK_LICENSE
+
+The licence text printed after the copyright line on the title page, for example a Creative Commons notice. Defaults to `All rights reserved.`
+
+#### AUTHOR_WEBSITE
+
+A website promoted on the title page ("available at ..."). Left out if empty.
+
+### Publish export
+
+#### PUBLISH_DIR
+
+The only folder the publish export writes to. Defaults to a `publish/` folder beside the database file (`/data/publish` in the image). See [Publish export](../deployment/docker.md#publish-export).
+
+### Backups
+
+#### BACKUP_DIR
+
+Where the backup endpoint writes snapshots. Defaults to a `backups/` folder beside the database file.
+
+#### BACKUP_KEEP
+
+How many snapshots to keep (default `7`); older ones are deleted when a new one is made.
+
+## File Upload Configuration
+
+File uploads are configured in `api/routes/books.py`.
+
+Current limits (modify in code if needed):
+
+- **Max file size**: 10 MB (`MAX_IMAGE_SIZE` in `frontend/src/js/config.ts` and `MAX_FILE_SIZE` in backend routes)
+- **Allowed types**: `image/jpeg`, `image/png`, `image/webp`
+- **Max image dimensions**: 5000 × 5000 pixels
+
+Uploaded images are stored under `api/uploads/` when running from source and in `/data/uploads` (the `data` volume) in the Docker image.
+
+## Frontend Configuration
+
+Frontend configuration is in `frontend/src/js/config.ts`.
+
+Settings are read from Vite environment variables at build time. The main options:
+
+| Constant         | Env var             | Default   | Description                          |
+| ---------------- | ------------------- | --------- | ------------------------------------ |
+| `API_BASE_URL`   | `VITE_API_BASE_URL` | `/api/v1` | Backend API path (proxied by Vite)   |
+| `MAX_IMAGE_SIZE` | —                   | `10 MB`   | Max upload size (must match backend) |
+| `DEFAULT_THEME`  | —                   | `nord`    | Default DaisyUI theme                |
+
+To point the frontend at a different backend, set `VITE_API_BASE_URL` in `frontend/.env`:
+
+```bash
+VITE_API_BASE_URL=http://your-backend-url:8000/api/v1
+```
+
+The Vite dev server proxies `/api` requests to the backend defined by `VITE_API_URL` (set in your environment or `compose.yml`). In the Docker image there is no proxy: the API serves the built frontend and `/api/*` from the same port.
+
+## Logging Configuration
+
+Logging is configured in `api/main.py` (lines 30-35).
+
+- **Level**: `INFO`
+- **Format**: Includes timestamp, logger name, level, and request ID
+- **Request Tracking**: Each request gets a unique ID via `X-Request-ID` header
+
+To change log level, edit `logging.basicConfig(level=...)` in `api/main.py`.
+
+## Database Migrations
+
+Alembic is used for database migrations. Configuration in `api/alembic.ini`.
+
+### Creating Migrations
+
+```bash
+cd api
+alembic revision --autogenerate -m "Description of changes"
+```
+
+### Applying Migrations
+
+```bash
+cd api
+alembic upgrade head
+```
+
+The app does not create tables on startup, so the schema comes only from migrations. The Docker image and the development stack run `alembic upgrade head` before starting the server; from source you run it yourself after pulling. The history is a single baseline revision; `api/tests/test_migrations.py` checks that the migrations produce the schema the models describe.
+
+A database last migrated before the history was flattened (December 2026) must be stamped once: `alembic stamp e5a1c0b7d3f2 --purge`.
+
+### Migration Location
+
+Migration scripts are stored in `api/alembic/versions/`.
+
+## Development vs. Production
+
+### Development Settings
+
+```bash
+DATABASE_URL=sqlite:///./api/novel_codex.db
+ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```
+
+### Production Settings
+
+```bash
+DATABASE_URL=sqlite:///./api/novel_codex.db
+ALLOWED_ORIGINS=https://yourdomain.com
+ENVIRONMENT=production
+```
+
+See [Production Deployment](../deployment/production) for complete production setup.
+
+## Security Considerations
+
+:::warning[Production Checklist]
+
+- [ ] Change the generated owner password under Account, and serve over HTTPS if reachable beyond your own network
+- [ ] Confirm SQLite is the production database (PostgreSQL support is paused)
+- [ ] Set specific CORS origins (never `*`)
+- [ ] Use HTTPS for all connections
+- [ ] Store `.env` file outside version control
+- [ ] Use strong database passwords
+- [ ] Configure firewall rules
+- [ ] Enable request rate limiting (see [deployment/production](../deployment/production))
+      :::
+
+## Testing Configuration
+
+Test configuration is in `api/tests/conftest.py`.
+
+Tests use an in-memory SQLite database: `sqlite:///:memory:`
+
+Coverage settings are in `pyproject.toml`:
+
+- **Target**: 80% minimum coverage
+- **Omitted**: Test files, migrations, virtual environments
+
+## Next Steps
+
+- [User Guide](../user-guide/overview)
+- [Architecture Overview](../architecture/overview)
+- [Deployment Guide](../deployment/production)

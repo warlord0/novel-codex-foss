@@ -1,0 +1,71 @@
+[project]
+name = "novel-codex"
+version = "0.1.0"
+dependencies = [
+  "fastapi>=0.100.0",
+  "sqlalchemy>=2.0.19",
+  "pydantic>=2.3.0",
+  "uvicorn>=0.20.0",
+  "python-dotenv>=1.0.0",
+  "aiofiles>=23.0.0",
+  "python-multipart>=0.0.6",
+  "Pillow>=10.0.0",
+  "ariadne>=0.23.0",
+  "sqlite-vec>=0.1.6",
+  "ebooklib>=0.18",
+  "markdown>=3.5.0",
+  "httpx>=0.28.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.3.1",
+  "pytest-cov>=4.1.0",
+  "pytest-asyncio>=0.21.0",
+  "httpx>=0.24.0",
+  "debugpy>=1.8.0",
+  "ruff>=0.0.270",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+# Matches trunk's ignore list: tests are not linted.
+extend-exclude = ["api/tests"]
+
+[tool.ruff.lint]
+select = ["B", "D3", "E", "F", "I"]
+ignore = ["E501"]                                  # Line too long (handled by formatter)
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"] # Unused imports in __init__ files
+
+[tool.pytest.ini_options]
+testpaths = ["api/tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+  "--cov=api",
+  "--cov-report=html",
+  "--cov-report=term-missing",
+  "--cov-fail-under=80",
+  "-v",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["api"]
+omit = ["api/tests/*", "api/alembic/*", "*/venv/*", "*/.venv/*"]
+
+[tool.coverage.report]
+precision = 2
+show_missing = true
+skip_covered = false
+
+[tool.bandit]
+skips = ["B101"]
+exclude_dirs = ["api/tests", "mcp-server"]
+
+[dependency-groups]
+dev = ["basedpyright>=1.33.0"]

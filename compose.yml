@@ -1,0 +1,60 @@
+# Run Novel Codex: docker compose up -d, then open http://localhost:8000
+#
+# Semantic search needs an Ollama server, spelling checks need LanguageTool; both
+# are optional. Pick one:
+#   - bundled:  docker compose --profile search --profile spelling up -d
+#               and put these in .env (see .env.example):
+#                 OLLAMA_BASE_URL=http://ollama:11434
+#                 LANGUAGETOOL_URL=http://languagetool:8081
+#   - your own: set OLLAMA_BASE_URL / LANGUAGETOOL_URL in .env to wherever they run.
+#               Ollama on this machine: http://host.docker.internal:11434
+# Development setup: compose.dev.yml.
+services:
+  novel-codex:
+    build: .
+    ports:
+      - ${PORT:-8000}:8000
+    volumes:
+      - data:/data
+    environment:
+      # Optional: choose the first-start password instead of getting a generated one
+      - NOVEL_CODEX_PASSWORD=${NOVEL_CODEX_PASSWORD:-}
+      # Author and publisher name written into EPUBs
+      - AUTHOR_NAME=${AUTHOR_NAME:-}
+      - BOOK_LICENSE=${BOOK_LICENSE:-}
+      - AUTHOR_WEBSITE=${AUTHOR_WEBSITE:-}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-}
+      - OLLAMA_EMBED_MODEL=${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      - LANGUAGETOOL_URL=${LANGUAGETOOL_URL:-}
+    # Lets host.docker.internal reach services running on this machine (Linux).
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama:/root/.ollama
+    profiles:
+      - search
+
+  # Downloads the embedding model into the bundled Ollama, then exits.
+  ollama-pull:
+    image: ollama/ollama
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: [ollama, pull, "${OLLAMA_EMBED_MODEL:-nomic-embed-text}"]
+    restart: on-failure
+    profiles:
+      - search
+
+  languagetool:
+    image: meyay/languagetool
+    profiles:
+      - spelling
+
+volumes:
+  data:
+  ollama:

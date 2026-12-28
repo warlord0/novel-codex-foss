@@ -1,0 +1,20 @@
+# Build context for the root Dockerfile: only api/ and frontend/ are needed.
+*
+!api/
+!frontend/
+!docker/
+
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/*.db
+**/*.db-*
+**/.env*
+!**/.env.example
+api/backups
+api/uploads/*
+api/tests
+api/htmlcov
+api/.pytest_cache
+api/.ruff_cache

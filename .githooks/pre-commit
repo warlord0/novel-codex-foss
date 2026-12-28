@@ -1,0 +1,37 @@
+#!/bin/sh
+# Blocks direct commits to the main branch. Work on a feature branch and
+# open a PR instead — see CONTRIBUTING.md.
+#
+# Enabled via: git config core.hooksPath .githooks (see docs/development/setup.md)
+# Emergency bypass (use sparingly): git commit --no-verify
+
+protected_branch="main"
+current_branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
+
+if [ "$current_branch" = "$protected_branch" ]; then
+  echo "✖ Direct commits to '$protected_branch' are blocked." >&2
+  echo "  Create a feature branch first:" >&2
+  echo "    git checkout -b feature/your-change" >&2
+  exit 1
+fi
+
+# Warn (non-blocking) if api/openapi.json looks stale against api/routes/
+# -- see docs/architecture/openapi-graphql-reference-proposal.md, open
+# question #1. Can't regenerate here: export_openapi.py needs the API's
+# Docker container (its Python deps aren't installed on the host).
+routes_stale=""
+if git diff --cached --name-only 2>/dev/null | grep -q '^api/routes/'; then
+  routes_stale=1
+else
+  spec_date=$(git log -1 --format=%at -- api/openapi.json 2>/dev/null)
+  routes_date=$(git log -1 --format=%at -- api/routes/ 2>/dev/null)
+  if [ -n "${spec_date}" ] && [ -n "${routes_date}" ] && [ "${routes_date}" -gt "${spec_date}" ]; then
+    routes_stale=1
+  fi
+fi
+if [ -n "${routes_stale}" ]; then
+  echo "⚠ api/openapi.json may be stale against api/routes/." >&2
+  echo "  Run 'npm run docs:export' (needs the API container up) to refresh it." >&2
+fi
+
+exit 0

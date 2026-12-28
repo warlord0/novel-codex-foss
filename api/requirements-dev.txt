@@ -1,0 +1,8 @@
+pytest>=9.0.3
+ruff>=0.0.270
+uvicorn>=0.20.0
+alembic>=1.13.1
+aiofiles>=23.2.1
+wheel>=0.46.2
+spacy>=3.8.0
+mutmut>=3.9.0

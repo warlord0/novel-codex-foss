@@ -1,0 +1,124 @@
+---
+# Development setup (hot reload, tests). To run the app, use compose.yml.
+# Optional Ollama / LanguageTool wiring for your own machine goes in
+# compose.local.yml (see compose.local.example.yml).
+services:
+  api:
+    build:
+      context: ./api
+    volumes:
+      - ./api:/app
+      - ./output:/output:rw
+    ports:
+      - 8001:8000
+      - 5679:5678
+    environment:
+      - DATABASE_URL=sqlite:///./novel_codex.db
+      # Publish export writes here (mounted from ./output above)
+      - PUBLISH_DIR=/output/books
+      - ALLOWED_ORIGINS=http://localhost:5173,http://frontend-dev:5173
+      - ENVIRONMENT=development
+      - AUTHOR_NAME=${AUTHOR_NAME:-}
+      - BOOK_LICENSE=${BOOK_LICENSE:-}
+      - AUTHOR_WEBSITE=${AUTHOR_WEBSITE:-}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-}
+      - OLLAMA_EMBED_MODEL=${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      - LANGUAGETOOL_URL=${LANGUAGETOOL_URL:-}
+    profiles:
+      - dev
+    develop:
+      watch:
+        - action: sync
+          path: ./api
+          target: /app
+        - action: rebuild
+          path: requirements.txt
+  mcp-server:
+    build: mcp-server
+    container_name: novel-codex-mcp
+    volumes:
+      # Mount source code and tests for development
+      - ./mcp-server/novel_codex_mcp:/app/novel_codex_mcp
+      - ./mcp-server/tests:/app/tests
+    environment:
+      # Use container networking - api service is accessible via 'api' hostname
+      - NOVEL_CODEX_URL=http://api:8000
+      - NOVEL_CODEX_API_TOKEN=${NOVEL_CODEX_API_TOKEN:-}
+    depends_on:
+      - api
+    profiles:
+      - dev
+    # MCP uses stdio, keep container running
+    stdin_open: true
+    tty: true
+    command: [tail, -f, /dev/null]
+  frontend-dev:
+    build:
+      context: frontend
+      target: development
+    container_name: frontend-dev
+    ports:
+      - 5173:5173
+    volumes:
+      # Mount whole dir for live reloading. Single-file bind mounts (the
+      # previous approach) desync when a tool replaces the file via
+      # create+rename instead of editing in place, since the mount tracks
+      # the old inode. Directory mounts don't have that problem.
+      - ./frontend:/app
+      # Prevent node_modules from being mounted
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - VITE_API_URL=http://api:8000
+      - VITE_API_BASE_URL=/api/v1
+    depends_on:
+      - api
+    profiles:
+      - dev
+
+  # --- Production profile: docker compose --profile prod up -d --build ---
+  # Runs alongside the dev profile without clashing (different ports, hostnames,
+  # and database). Prod data lives in ./data — copy api/novel_codex.db there to
+  # seed it from the dev database.
+  api-prod:
+    build:
+      context: ./api
+    container_name: api-prod
+    # Image CMD is dev-oriented (uvicorn --reload); run without reload here
+    command:
+      [
+        sh,
+        -c,
+        alembic upgrade head && exec uvicorn main:app --host 0.0.0.0 --port 8000,
+      ]
+    volumes:
+      - ./data:/data
+      - ./api/uploads:/app/uploads
+      - ./output:/output:rw
+    environment:
+      - DATABASE_URL=sqlite:////data/novel_codex.db
+      - PUBLISH_DIR=/output/books
+      - ALLOWED_ORIGINS=http://localhost:8080
+      - ENVIRONMENT=production
+      - AUTHOR_NAME=${AUTHOR_NAME:-}
+      - BOOK_LICENSE=${BOOK_LICENSE:-}
+      - AUTHOR_WEBSITE=${AUTHOR_WEBSITE:-}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-}
+      - OLLAMA_EMBED_MODEL=${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+    profiles:
+      - prod
+
+  frontend-prod:
+    build:
+      context: frontend
+      target: production
+    container_name: frontend-prod
+    ports:
+      - 8080:80
+    environment:
+      # Hostname nginx proxies /api/v1 and /uploads to (see docker/nginx.conf.template)
+      - API_UPSTREAM=api-prod
+    depends_on:
+      - api-prod
+    profiles:
+      - prod

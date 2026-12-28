@@ -1,0 +1,50 @@
+{
+  "name": "novel-codex",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "author": "Warlord",
+  "type": "module",
+  "scripts": {
+    "docs:export": "docker compose -f compose.dev.yml exec api ./export_openapi.py",
+    "docs:validate": "redocly lint api/openapi.json",
+    "docs:bundle": "redocly bundle api/openapi.json -o api/openapi-bundled.json",
+    "docs:all": "npm run docs:export && npm run docs:validate",
+    "site:dev": "blume dev",
+    "site:build": "blume build",
+    "site:build:static": "CF_PAGES=1 blume build",
+    "site:preview": "blume preview",
+    "site:doctor": "blume doctor"
+  },
+  "overrides": {
+    "handlebars": "^4.7.9",
+    "dompurify": "^3.4.7",
+    "fast-uri": "^3.1.2",
+    "fast-xml-parser": "^5.8.0",
+    "fast-xml-builder": "^1.2.0",
+    "postcss": "^8.5.10",
+    "brace-expansion": "^5.0.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@redocly/cli": "^2.31.5",
+    "@types/node": "^24.10.1",
+    "@typescript-eslint/eslint-plugin": "^8.47.0",
+    "@typescript-eslint/parser": "^8.47.0",
+    "eslint": "^9.39.1",
+    "globals": "^15.15.0",
+    "trunk": "^1.1.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.57.0"
+  },
+  "dependencies": {
+    "blume": "^1.6.0"
+  },
+  "allowScripts": {
+    "esbuild@0.27.7": true,
+    "esbuild@0.28.2": true,
+    "sharp@0.34.5": true,
+    "sharp@0.35.4": true,
+    "@scarf/scarf": false
+  }
+}

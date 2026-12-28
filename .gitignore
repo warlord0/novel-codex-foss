@@ -1,0 +1,57 @@
+# Python
+.venv/
+*.pyc
+__pycache__/
+.coverage
+
+# Environment variables
+.env
+.env.local
+
+# Database files
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Node.js
+node_modules/
+dist/
+*.log
+
+# Blume (docs site) — generated Astro project
+.blume/
+
+# Tauri
+target/
+
+# Editor configs
+.vscode/
+.idea/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Upload directories
+uploads/
+
+# Generated, unused by anything (docs:bundle output)
+api/openapi-bundled.json
+
+tmp/
+output/
+
+# Production container data (sqlite DB)
+data/
+
+# Generated scan output (re-run scripts/scan_character_names.py to regenerate)
+character_names_scan.csv
+.blume-verify/
+
+# Per-machine compose overrides
+compose.local.yml
+
+# Serena tool state
+.serena/

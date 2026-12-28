@@ -1,0 +1,1040 @@
+# GraphQL POC schema (see archive/graphql-poc-proposal.md).
+#
+# Pilot slice: Lore only. Field/argument names here are camelCase; the
+# schema is built with convert_names_case=True (api/main.py), so resolvers
+# work in plain snake_case against the SQLAlchemy models -- no manual
+# name-mapping boilerplate needed for straightforward fields.
+
+scalar DateTime
+
+type LoreFolder {
+  id: ID!
+  projectId: ID!
+  name: String!
+  parentFolderId: ID
+  position: Int
+  subfolders: [LoreFolder!]!
+  documents(includeArchived: Boolean = false): [LoreDocument!]!
+  documentCount: Int!
+  # Full path string ("/worldbuilding/locations/cities") -- resolved via
+  # api/services/lore_search.py's build_folder_path(), reused directly
+  # rather than duplicated (same call REST's /lore/tree and
+  # /lore/browse/{id} already make).
+  path: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type LoreDocument {
+  id: ID!
+  projectId: ID!
+  folderId: ID
+  title: String!
+  content: String
+  contentPreview: String
+  position: Int
+  isArchived: Boolean!
+  folder: LoreFolder
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# Mirrors schemas.LoreSearchResult (api/services/lore_search.py) rather than
+# LoreDocument -- a search hit carries relevance/snippets, not full document
+# fields, so forcing it into the LoreDocument shape would be the wrong fit.
+type LoreSearchResult {
+  documentId: ID!
+  title: String!
+  folderPath: String!
+  fullPath: String!
+  titleMatch: Boolean!
+  contentSnippets: [String!]!
+  updatedAt: DateTime!
+}
+
+# Project + Series + Book (Phase 6 -- see
+# archive/graphql-poc-proposal.md "Phase 6: Project + Series +
+# Book"). Core scalar fields plus the one denormalized join REST already
+# does (Book.seriesTitle). Deliberately no characters/chapters relations
+# on Book yet -- those domains haven't had their own scoping conversation.
+# No Book.series/Series.books relation fields either -- nothing consumes
+# them yet (frontend/MCP only ever need the flat seriesTitle scalar or a
+# project-scoped series list), so they're not added speculatively.
+
+type Project {
+  id: ID!
+  title: String!
+  description: String
+  createdAt: DateTime!
+}
+
+type Series {
+  id: ID!
+  projectId: ID!
+  title: String!
+  description: String
+  coverImage: String
+  genres: String
+  rating: String
+  createdAt: DateTime!
+}
+
+type Book {
+  id: ID!
+  projectId: ID!
+  project: Project!
+  seriesId: ID
+  seriesNumber: Int
+  seriesTitle: String
+  title: String!
+  synopsis: String
+  dedication: String
+  coverImage: String
+  coverImageThumbnail: String
+  coverX: Float!
+  coverY: Float!
+  coverZoom: Float!
+  wordCount: Int!
+  asin: String
+  isbn: String
+  goodreadsId: String
+  publishedDate: DateTime
+  publishToWeb: Boolean!
+  ageRating: String
+  genres: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  # True if there's no edition yet, or if live chapters/acts/front-matter
+  # differ from the latest one -- see docs/architecture/
+  # edition-control-proposal.md's "Release workflow" section. Computed, not
+  # a column -- there is nothing to keep in sync.
+  hasUnreleasedChanges: Boolean!
+}
+
+# Character (Phase 7, bite 1 -- see archive/graphql-poc-proposal.md
+# "Phase 7: Character"). Read-only slice only this bite: mutations need to
+# replicate embedding/FTS background-indexing side effects (Lore's Phase 2
+# pattern), a genuinely new risk class not yet exercised for Project/Series/
+# Book, so they're a deliberately separate, later bite. americanSpellingsCount
+# is REST-computed on every read (not a stored column) via
+# count_american_spellings() -- reused directly here, same as searchLore
+# reusing search_lore_content() rather than reimplementing it.
+type Character {
+  id: ID!
+  projectId: ID!
+  name: String!
+  aliases: String
+  description: String
+  skipInCharacterFinder: Boolean!
+  isFavourite: Boolean!
+  portraitImage: String
+  portraitX: Float!
+  portraitY: Float!
+  portraitZoom: Float!
+  americanSpellingsCount: Int
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  # Resolved via a BookCharacter join, selected only by MCP's
+  # get_character_details (single-character lookup) -- list/search queries
+  # never select it, same N+1-avoidance precedent as americanSpellingsCount.
+  # Added to retire the REST-only get_character_with_books tool, which
+  # duplicated every Character field plus this one (see
+  # archive/graphql-poc-proposal.md's tool-surface audit).
+  bookIds: [ID!]!
+  # Same N+1-avoidance precedent as bookIds -- only the character detail
+  # view selects these, never list/search queries. The
+  # character card shows a book/first-appearance summary: ONE overall
+  # firstAppearance (the earliest book/chapter, not one per book -- a
+  # per-book breakdown reads as though every book were a "first
+  # appearance", which it isn't) plus a flat bookAppearances list with no
+  # chapter data, deliberately -- a full per-book chapter list gets
+  # unwieldy fast as chapter counts grow.
+  bookAppearances: [CharacterBookAppearance!]!
+  firstAppearance: CharacterFirstAppearance
+}
+
+# A book a character appears in -- just enough to render a linkable title
+# (see BookCharacter for the full join row, which this doesn't replace).
+type CharacterBookAppearance {
+  bookId: ID!
+  bookTitle: String!
+}
+
+# The character's single earliest appearance across every book they're
+# linked to -- derived (MIN over Chapter/ChapterCharacter, ordered by book
+# reading order then chapter sequence), not a stored field, so there's
+# nothing to keep in sync as chapters are reordered or the character
+# finder re-runs. "Book reading order" is COALESCE(seriesNumber, +inf)
+# then book id -- series books sort by their series position, standalone
+# books fall back to creation order. Null if the character has no
+# ChapterCharacter links in any book yet (e.g. added to a book via
+# BookCharacter but not yet tagged in a chapter).
+type CharacterFirstAppearance {
+  bookId: ID!
+  bookTitle: String!
+  chapterId: ID!
+  chapterTitle: String!
+  chapterSequence: Int!
+}
+
+# Act (Phase 8 -- see archive/graphql-poc-proposal.md "Phase 8:
+# Act"). Small and flat: no embeddings/FTS/file uploads, and no MCP tool
+# surface at all (confirmed by grep before starting -- Acts are a
+# frontend-only concept for organizing chapters within a book), so this
+# domain is a single pass rather than Character's multi-bite treatment.
+type Act {
+  id: ID!
+  bookId: ID!
+  title: String!
+  sequence: Int!
+  startsAtChapter: Int!
+  description: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# Chapter (Phase 9 -- see archive/graphql-poc-proposal.md "Phase
+# 9: Chapter"). Bite 1, read-only. One type with both content/
+# contentPreview fields (a client selects what it needs) rather than
+# REST's two separate response shapes (ChapterResponse vs
+# ChapterListResponse) -- same pattern LoreDocument already uses.
+# content_search (a param on REST's list endpoint) isn't replicated --
+# confirmed unused by both frontend and MCP before scoping this out.
+type Chapter {
+  id: ID!
+  bookId: ID!
+  sequence: Int!
+  title: String!
+  content: String
+  contentPreview: String
+  wordCount: Int!
+  americanSpellingsCount: Int
+  # Replaces REST's POST /chapter-history/batch-counts (see
+  # archive/graphql-poc-proposal.md, "Query joins" follow-up).
+  # Only computed when actually selected -- see resolvers.py's
+  # _attach_history_counts.
+  historyCount: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# One snapshot of a chapter's content at a point in time (see models.py's
+# ChapterHistory -- rows are inserted by a SQLite trigger on content
+# change, this type is read-only). Only id/title/content/wordCount/
+# historyCreatedAt -- chapterId/bookId/sequence/createdAt/updatedAt are
+# fetched-but-unused by ChapterHistoryModal.svelte, the only consumer
+# (grep-verified), so they're not part of this type. Phase 12 (see
+# archive/graphql-poc-proposal.md).
+type ChapterHistory {
+  id: ID!
+  title: String!
+  content: String
+  wordCount: Int
+  historyCreatedAt: DateTime!
+}
+
+# A published, immutable snapshot of a book (docs/architecture/
+# edition-control-proposal.md). Chapter/act content is never copied here --
+# it's a frozen manifest, resolved on demand from chapter_history at export
+# time. createEdition is the only mutation that ever writes one; there is
+# no update/delete, so once created an edition never changes.
+type Edition {
+  id: ID!
+  bookId: ID!
+  editionNumber: Int!
+  label: String
+  notes: String
+  createdAt: DateTime!
+}
+
+# A single chapter's word-count change within an EditionDiff -- used for
+# both removed chapters (wordCountDelta is negative, the manifest's own
+# count) and changed chapters (delta between live and manifest counts).
+type EditionChapterChange {
+  chapterId: ID!
+  title: String!
+  wordCountDelta: Int!
+}
+
+# What's changed in a book's live state since a given edition (or since
+# nothing, if it has never had one) -- the decision aid shown before
+# publishing a new edition. No automatic threshold-based bump suggestion by
+# design; the author always decides. Front matter (title/synopsis/
+# dedication) deliberately isn't part of this diff -- an edition
+# snapshots the manuscript, not marketing copy (see the Edition model's
+# docstring, api/models/__init__.py).
+type EditionDiff {
+  chaptersAdded: [Chapter!]!
+  chaptersRemoved: [EditionChapterChange!]!
+  chaptersChanged: [EditionChapterChange!]!
+  actsChanged: Boolean!
+  wordCountDelta: Int!
+}
+
+# Per-book preflight row for the publish export modal -- whether it's safe to
+# republish as-is or needs a bump decision first.
+type PublishBookStatus {
+  bookId: ID!
+  bookTitle: String!
+  seriesTitle: String!
+  latestEditionNumber: Int
+  hasUnreleasedChanges: Boolean!
+  chaptersChangedCount: Int!
+}
+
+# Name registry (Phase 12 -- see archive/graphql-poc-proposal.md).
+# Unlike most types in this migration, NOT trimmed to the frontend's own
+# field usage -- MCP's search_name_registry/check_name_availability tools
+# pass their REST-shaped response straight through to their LLM caller
+# (no field selection of their own), so every field the REST response
+# carried stays here even though NameRegistryPage.svelte itself only
+# reads a subset (id/name/occurrences/status/matchedCharacterName/
+# firstSeen/ignored -- see name-registry.ts for that query's own
+# selection, which IS trimmed).
+type NameRegistryEntry {
+  id: ID!
+  projectId: ID!
+  name: String!
+  occurrences: Int!
+  status: String!
+  matchedCharacterId: ID
+  matchedCharacterName: String
+  firstSeen: String
+  ignored: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type NameAvailabilityCheck {
+  name: String!
+  status: String!
+  matchedTo: String
+  matchedCharacterId: ID
+}
+
+# BookCharacter + ChapterCharacter (Phase 10 -- see
+# archive/graphql-poc-proposal.md "Phase 10: Book/Chapter
+# Character relationships"). Scoped to the REAL, live REST surface only --
+# routes/book_characters.py's generic /book-characters/* router turned out
+# to be dead code (zero callers in frontend or MCP, confirmed by grep, and
+# its POST handler even references a field its own request schema doesn't
+# have). The real BookCharacter surface lives in routes/books.py's
+# book-scoped endpoints instead. No character/book/chapter relation
+# fields on these types -- nothing consumes nested shapes, only the flat
+# relationship rows themselves.
+type BookCharacter {
+  id: ID!
+  bookId: ID!
+  characterId: ID!
+  role: String
+  notes: String
+  createdAt: DateTime!
+}
+
+type ChapterCharacter {
+  id: ID!
+  chapterId: ID!
+  characterId: ID!
+  notes: String
+  createdAt: DateTime!
+}
+
+# ChapterTemporalMarker (Phase 12 -- see archive/graphql-poc-proposal.md
+# "Phase 12" and its "temporal markers" bite). Schema kept at REST's full
+# shape rather than trimmed to frontend usage, same exception as
+# NameRegistryEntry above: handle_set_chapter_temporal_marker
+# (mcp-server/.../handlers/temporal.py) passes its GraphQL result straight
+# through to the LLM caller, so the type itself needs every field even
+# though no single frontend query selects all of them.
+enum RelationType {
+  AFTER_PREVIOUS
+  AFTER_CHAPTER
+  AFTER_EVENT
+  CONCURRENT
+  FLASHBACK
+  ABSOLUTE
+}
+
+enum DurationUnit {
+  MINUTES
+  HOURS
+  DAYS
+  WEEKS
+  MONTHS
+  YEARS
+}
+
+enum PrecisionType {
+  EXACT
+  APPROXIMATE
+  VAGUE
+}
+
+enum ConfidenceLevel {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+type ChapterTemporalMarker {
+  id: ID!
+  chapterId: ID!
+  bookId: ID!
+  projectId: ID!
+  seriesId: ID
+  temporalRelation: String
+  relationType: RelationType!
+  relationTargetChapterId: ID
+  relationTargetEventId: ID
+  duration: String
+  durationValue: Int
+  durationUnit: DurationUnit
+  chapterDurationValue: Int
+  chapterDurationUnit: DurationUnit
+  precision: PrecisionType
+  confidence: ConfidenceLevel
+  evidenceQuote: String
+  source: String!
+  calculatedStartDay: Int
+  calculatedEndDay: Int
+  calculationError: String
+  notes: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# TimelineEvent (Phase 12 -- see archive/graphql-poc-proposal.md
+# "Phase 12" timeline events bite). Full REST field shape kept -- MCP's
+# create/update handlers pass results straight through to the LLM caller,
+# same reasoning as ChapterTemporalMarker/NameRegistryEntry above.
+type TimelineEvent {
+  id: ID!
+  projectId: ID!
+  seriesId: ID
+  name: String!
+  description: String
+  calculatedDay: Int
+  isAnchor: Boolean!
+  sourceChapterId: ID
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# Timeline computed views (Phase 13 -- see
+# archive/graphql-poc-proposal.md "Phase 13: Timeline computed
+# views"). Aggregation/grouping/conflict-analysis over ChapterTemporalMarker
+# rows, not a stored shape -- these types mirror routes/timeline.py's
+# Pydantic response models field-for-field; the resolvers reuse that file's
+# own helper functions rather than reimplementing the logic.
+type TimelineChapterEntry {
+  chapterId: ID!
+  bookId: ID!
+  bookTitle: String!
+  chapterTitle: String!
+  sequence: Int!
+  calculatedStartDay: Int!
+  calculatedEndDay: Int
+  relationType: RelationType!
+  precision: PrecisionType
+  confidence: ConfidenceLevel
+  source: String!
+}
+
+type TimelineDayGroup {
+  day: Int!
+  chapters: [TimelineChapterEntry!]!
+}
+
+type BookTemporalSpan {
+  bookId: ID!
+  bookTitle: String!
+  seriesNumber: Int
+  startDay: Int!
+  endDay: Int!
+  placedChapterCount: Int!
+  totalChapterCount: Int!
+}
+
+type TimelineFinding {
+  chapterId: ID!
+  chapterTitle: String
+  type: String!
+  message: String!
+}
+
+type TimelineConflicts {
+  valid: Boolean!
+  errors: [TimelineFinding!]!
+  warnings: [TimelineFinding!]!
+}
+
+type UnplacedChapterEntry {
+  chapterId: ID!
+  bookId: ID!
+  bookTitle: String!
+  chapterTitle: String!
+  sequence: Int!
+  reason: String!
+  calculationError: String
+}
+
+type RecalculationError {
+  chapterId: ID!
+  error: String!
+}
+
+type RecalculationResult {
+  message: String!
+  successCount: Int!
+  errorCount: Int!
+  errors: [RecalculationError!]!
+}
+
+# Wiki-links (see docs/architecture/wiki-links-and-editor-plan.md). The
+# unified "look up any of the three link-target types by id/title" index
+# that's never existed -- powers both render-time [[...]] resolution and
+# editor autocomplete from one fetch. Deliberately minimal fields (no full
+# LoreDocument/Character/Chapter shape) since this is purely a lookup
+# index, not a content fetch.
+type WikilinkLoreDocument {
+  id: ID!
+  title: String!
+}
+
+type WikilinkCharacter {
+  id: ID!
+  name: String!
+}
+
+type WikilinkChapter {
+  id: ID!
+  title: String!
+  bookId: ID!
+}
+
+type WikilinkTargets {
+  loreDocuments: [WikilinkLoreDocument!]!
+  characters: [WikilinkCharacter!]!
+  chapters: [WikilinkChapter!]!
+}
+
+type Query {
+  ping: String!
+  projects(skip: Int = 0, limit: Int = 100): [Project!]!
+  project(id: ID!): Project
+  books(
+    projectId: ID
+    search: String
+    skip: Int = 0
+    limit: Int = 100
+  ): [Book!]!
+  book(id: ID!): Book
+  # No searchBooksByTitle -- books(projectId, search) already does an
+  # identical project-scoped title ilike; a dedicated field duplicated the
+  # resolver for no added capability (tool-surface audit, see
+  # archive/graphql-poc-proposal.md). MCP's search_books_by_title
+  # tool calls books(search:) instead.
+  # "series" (singular query) collides with "seriesList" only in name
+  # choice, not in GraphQL semantics -- English's plural/singular
+  # invariance for "series" means REST's list-vs-single distinction (GET
+  # /series/ vs GET /series/{id}) can't reuse one field name the way
+  # books/book do, so seriesList is named explicitly instead.
+  seriesList(
+    projectId: ID
+    search: String
+    skip: Int = 0
+    limit: Int = 100
+  ): [Series!]!
+  series(id: ID!): Series
+  # No searchSeriesByTitle either, same reasoning as books above --
+  # seriesList(projectId, search) is the identical resolver.
+  # No searchCharactersByTitle -- REST has no /characters/search route at
+  # all (MCP's "search_characters" tool is actually just this list query
+  # with a misleading name, confirmed by reading its handler before
+  # building this).
+  characters(projectId: ID, skip: Int = 0, limit: Int = 100): [Character!]!
+  character(id: ID!): Character
+  # Batched form of `character` -- retires get_characters_batch's N
+  # individual REST/GraphQL round trips for the same N+1 reason
+  # loreDocumentsByIds already fixed for lore documents. Missing IDs are
+  # simply absent from the result, same "silently skip" behavior the old
+  # per-ID loop had (a failed lookup there just excluded that item).
+  charactersByIds(ids: [ID!]!): [Character!]!
+  acts(bookId: ID, skip: Int = 0, limit: Int = 100): [Act!]!
+  act(id: ID!): Act
+  chapters(
+    bookId: ID
+    search: String
+    skip: Int = 0
+    limit: Int = 100
+  ): [Chapter!]!
+  chapter(id: ID!): Chapter
+  searchChaptersByTitle(
+    query: String!
+    projectId: ID
+    bookId: ID
+    skip: Int = 0
+    limit: Int = 100
+  ): [Chapter!]!
+  # Matches the real live consumer (chapterHistoryAPI.getByChapter,
+  # ChapterHistoryModal.svelte) -- character/lore history have no
+  # equivalent, nothing calls those REST endpoints either (Phase 12,
+  # see archive/graphql-poc-proposal.md).
+  chapterHistory(chapterId: ID!): [ChapterHistory!]!
+  # Newest first, matching chapterHistory's own ordering convention.
+  editions(bookId: ID!): [Edition!]!
+  # Diffs against the most recent edition when sinceEditionId is omitted;
+  # against no edition at all (everything counts as new) if the book has
+  # never had one.
+  bookEditionDiff(bookId: ID!, sinceEditionId: ID): EditionDiff!
+  # Batched preflight for PublishExportModal.svelte -- same book selection as
+  # export_for_publishing itself (publish_to_web, non-null series_id), so the
+  # modal can show a per-book bump decision before publishing.
+  publishExportStatus: [PublishBookStatus!]!
+
+  # The server folder the publish export writes to
+  publishExportDir: String!
+  nameRegistry(
+    projectId: ID!
+    includeIgnored: Boolean = false
+    skip: Int = 0
+    limit: Int = 500
+  ): [NameRegistryEntry!]!
+  # Read-only despite REST's POST -- REST used POST there because the
+  # check takes a structured body, not because it mutates anything
+  # (classify_name/find_seen_candidate are pure reads).
+  checkNameAvailability(projectId: ID!, name: String!): NameAvailabilityCheck!
+  bookCharacters(bookId: ID!): [BookCharacter!]!
+  chapterCharacters(chapterId: ID!): [ChapterCharacter!]!
+  # Matches the real live consumer (chapterCharactersAPI.getBatch,
+  # PlannerPage.svelte) -- BookCharacter has no batch equivalent because
+  # nothing calls REST's /books/characters/batch either.
+  chapterCharactersBatch(chapterIds: [ID!]!): [ChapterCharacter!]!
+  # Chapter-scoped, not project-scoped -- the fix for a real over-fetch bug
+  # (archive/graphql-poc-proposal.md's Phase 12 temporal-markers
+  # bite): ChapterEditor.svelte used to fetch every marker in the project
+  # (371 rows for a single-chapter modal) just to find the one belonging to
+  # the open chapter. This mirrors REST's already-existing but
+  # frontend-unused GET /temporal-markers/chapter/{chapter_id}.
+  chapterTemporalMarker(chapterId: ID!): ChapterTemporalMarker
+  # Project-scoped, unbounded (no skip/limit) -- TimelinePage.svelte's Gantt
+  # view genuinely needs every marker in the project at once to build its
+  # per-chapter map, unlike ChapterEditor's single-marker need above.
+  temporalMarkers(projectId: ID!): [ChapterTemporalMarker!]!
+  timelineEvents(projectId: ID!, seriesId: ID, bookId: ID): [TimelineEvent!]!
+  timelineEvent(id: ID!): TimelineEvent
+  # Timeline computed views (Phase 13) -- revisits Phase 12's "staying
+  # REST" call on these five. TimelinePage.svelte's loadAll() fires all
+  # of chronologicalTimeline/bookTemporalSpans/unplacedChapters/
+  # timelineConflicts (plus temporalMarkers/timelineEvents/project above)
+  # via one Promise.all, so collapsing them into one GraphQL document is
+  # the real win this migration was weighed against and deferred before.
+  chronologicalTimeline(
+    projectId: ID!
+    seriesId: ID
+    bookId: ID
+  ): [TimelineDayGroup!]!
+  bookTemporalSpans(projectId: ID!, seriesId: ID): [BookTemporalSpan!]!
+  timelineConflicts(
+    projectId: ID!
+    gapWarningDays: Int = 180
+  ): TimelineConflicts!
+  unplacedChapters(
+    projectId: ID!
+    seriesId: ID
+    bookId: ID
+  ): [UnplacedChapterEntry!]!
+  loreFolders(projectId: ID!): [LoreFolder!]!
+  # Flat, not nested -- matches REST's /lore-folders/flat and
+  # /lore-documents/ (project-wide, no folder_id filter). The frontend
+  # builds its own tree client-side from a flat folder list (see
+  # FolderItem.svelte's parent_folder_id filtering) rather than consuming
+  # GraphQL's nested subfolders/documents shape, so loreFolders (root-only,
+  # nested) is the wrong query for that use case -- this is the right one.
+  loreFoldersFlat(projectId: ID!): [LoreFolder!]!
+  # limit is deliberately nullable with NO default -- a defaulted limit is
+  # exactly the REST pagination bug that started this whole exploration
+  # (archive/graphql-poc-proposal.md's opening section). Omitting
+  # it (as every frontend call does) returns everything, unconditionally;
+  # callers that want real pagination (MCP's search_lore_documents) pass
+  # it explicitly.
+  loreDocuments(
+    projectId: ID!
+    folderId: ID
+    includeArchived: Boolean = false
+    skip: Int = 0
+    limit: Int
+  ): [LoreDocument!]!
+  loreFolder(id: ID!): LoreFolder
+  loreDocument(id: ID!): LoreDocument
+  # Phase 4 (MCP) flagship fix: replaces handle_get_lore_documents_batch's
+  # N individual HTTP calls (one REST GET per document ID) with one
+  # batched query -- the N+1 pattern MCP was flagged as the stronger case
+  # for GraphQL over, now actually addressed rather than just theorized.
+  loreDocumentsByIds(ids: [ID!]!): [LoreDocument!]!
+  searchLore(
+    projectId: ID!
+    query: String!
+    limit: Int = 20
+  ): [LoreSearchResult!]!
+  # No limit/skip -- deliberately unbounded, same reasoning as
+  # loreDocuments' nullable-no-default limit: a paginated cap here would
+  # silently break wikilink resolution/autocomplete past the page size.
+  wikilinkTargets(projectId: ID!): WikilinkTargets!
+}
+
+# Mutations (see archive/graphql-poc-proposal.md "Phase 2").
+# One mutation per existing REST write endpoint -- parity with what the
+# frontend/MCP already rely on, not a redesigned write surface. Omitted
+# vs. explicit-null input fields are distinguishable in the resolver
+# (verified live, not assumed), matching REST's model_fields_set-based
+# "move to root" semantics for parentFolderId/folderId.
+
+input LoreFolderCreateInput {
+  projectId: ID!
+  name: String!
+  parentFolderId: ID
+  position: Int
+}
+
+input LoreFolderUpdateInput {
+  name: String
+  parentFolderId: ID
+  position: Int
+}
+
+input LoreDocumentCreateInput {
+  projectId: ID!
+  folderId: ID
+  title: String!
+  content: String
+  position: Int
+}
+
+input LoreDocumentUpdateInput {
+  title: String
+  content: String
+  folderId: ID
+  position: Int
+}
+
+# Project + Book mutations (Phase 6, mutations pass -- see
+# archive/graphql-poc-proposal.md "Phase 6: Project + Book").
+# Field-by-field semantics deliberately match REST's update_project/
+# update_book (routes/projects.py, routes/books.py) exactly, which is a
+# *full-replace* PUT for most fields, not Lore's omitted-vs-null partial
+# update -- title/synopsis/dedication/metadata fields are always
+# overwritten (even to null) on update, while wordCount/seriesId/
+# seriesNumber are only applied when explicitly non-null (REST's own
+# _apply_optional_book_fields quirk, inherited here rather than fixed).
+# One real consequence, inherited from REST rather than introduced here:
+# there is no way to clear a book's series via update -- moving a book
+# out of a series isn't supported by either API today.
+#
+# coverImage/coverX/Y/Zoom are deliberately absent from both Book inputs
+# -- cover management stays REST-only (multipart upload, thumbnail
+# generation), so a GraphQL client can't create a second, inconsistent
+# path to that data.
+
+input ProjectCreateInput {
+  title: String!
+  description: String
+}
+
+input ProjectUpdateInput {
+  title: String!
+  description: String
+}
+
+input BookCreateInput {
+  projectId: ID!
+  title: String!
+  synopsis: String
+  dedication: String
+  wordCount: Int = 0
+  seriesId: ID
+  seriesNumber: Int
+  asin: String
+  isbn: String
+  goodreadsId: String
+  publishedDate: DateTime
+  publishToWeb: Boolean = false
+  ageRating: String
+  genres: String
+}
+
+input BookUpdateInput {
+  title: String!
+  synopsis: String
+  dedication: String
+  wordCount: Int
+  seriesId: ID
+  seriesNumber: Int
+  asin: String
+  isbn: String
+  goodreadsId: String
+  publishedDate: DateTime
+  publishToWeb: Boolean
+  ageRating: String
+  genres: String
+}
+
+# Series mutations. Unlike Book's hybrid full-replace/skip-if-none split,
+# REST's update_series (routes/series.py) is a uniform partial update --
+# every field is skip-if-not-provided (`if series.field is not None`), no
+# always-overwrite fields at all -- so SeriesUpdateInput doesn't need
+# Book's "required title, always-clear the rest" shape. coverImage is
+# absent from both inputs for the same reason as Book: cover management
+# stays REST-only.
+
+input SeriesCreateInput {
+  projectId: ID!
+  title: String!
+  description: String
+  genres: String
+  rating: String
+}
+
+input SeriesUpdateInput {
+  title: String
+  description: String
+  genres: String
+  rating: String
+}
+
+# Character mutations (Phase 7, bite 2 -- see
+# archive/graphql-poc-proposal.md "Phase 7: Character"). REST's
+# create_character (routes/characters.py) accepts isFavourite/portraitX/Y/
+# Zoom in its request schema but silently ignores all four in the route
+# body (only name/aliases/description/skipInCharacterFinder are ever
+# assigned to the new row) -- matched exactly by leaving them out of
+# CharacterCreateInput entirely, rather than exposing fields whose values
+# REST would discard anyway. update_character always overwrites name/
+# aliases/description/skipInCharacterFinder/isFavourite (even to null/
+# false) but only applies portraitX/Y/Zoom when explicitly provided --
+# checked the actual route body field-by-field before writing this, same
+# discipline as Book's mutations.
+
+input CharacterCreateInput {
+  projectId: ID!
+  name: String!
+  aliases: String
+  description: String
+  skipInCharacterFinder: Boolean = false
+}
+
+input CharacterUpdateInput {
+  name: String!
+  aliases: String
+  description: String
+  skipInCharacterFinder: Boolean = false
+  isFavourite: Boolean = false
+  portraitX: Float
+  portraitY: Float
+  portraitZoom: Float
+}
+
+# Act mutations. REST's update_act (routes/acts.py) is a uniform partial
+# update -- every field skip-if-not-provided, same shape as Series, no
+# always-overwrite fields.
+input ActCreateInput {
+  bookId: ID!
+  title: String!
+  sequence: Int!
+  startsAtChapter: Int!
+  description: String
+}
+
+input ActUpdateInput {
+  title: String
+  sequence: Int
+  startsAtChapter: Int
+  description: String
+}
+
+# Chapter mutations (Phase 9, bite 2). Uniform skip-if-none partial
+# update, same shape as Series/Act -- REST's update_chapter has no
+# always-overwrite fields, unlike Book. wordCount defaults to 0 at the
+# SDL level (Int = 0), same NOT NULL-column protection as Book.wordCount
+# in Phase 6 -- Chapter.word_count is a NOT NULL column with a
+# Python-side default that only applies when the attribute is left
+# unset; an explicit None would crash SQLAlchemy at flush.
+input ChapterCreateInput {
+  bookId: ID!
+  sequence: Int!
+  title: String!
+  content: String
+  wordCount: Int = 0
+}
+
+input ChapterUpdateInput {
+  sequence: Int
+  title: String
+  content: String
+  wordCount: Int
+}
+
+# BookCharacter/ChapterCharacter mutations (Phase 10). updateBookCharacterRole
+# always overwrites both role and notes, matching REST's update_book_character
+# exactly (routes/books.py) -- not skip-if-none, so a role-only call clears
+# any existing notes, same as REST already does. No updateChapterCharacter --
+# nothing calls REST's equivalent anywhere.
+input AddCharacterToBookInput {
+  characterId: ID!
+  role: String
+  notes: String
+}
+
+input UpdateBookCharacterRoleInput {
+  role: String
+  notes: String
+}
+
+input AddCharacterToChapterInput {
+  chapterId: ID!
+  characterId: ID!
+  notes: String
+}
+
+type Mutation {
+  createProject(input: ProjectCreateInput!): Project!
+  updateProject(id: ID!, input: ProjectUpdateInput!): Project!
+  deleteProject(id: ID!): Boolean!
+
+  createBook(input: BookCreateInput!): Book!
+  updateBook(id: ID!, input: BookUpdateInput!): Book!
+  deleteBook(id: ID!): Boolean!
+
+  createSeries(input: SeriesCreateInput!): Series!
+  updateSeries(id: ID!, input: SeriesUpdateInput!): Series!
+  deleteSeries(id: ID!): Boolean!
+
+  createCharacter(input: CharacterCreateInput!): Character!
+  updateCharacter(id: ID!, input: CharacterUpdateInput!): Character!
+  deleteCharacter(id: ID!): Boolean!
+
+  createAct(input: ActCreateInput!): Act!
+  updateAct(id: ID!, input: ActUpdateInput!): Act!
+  deleteAct(id: ID!): Boolean!
+
+  createChapter(input: ChapterCreateInput!): Chapter!
+  updateChapter(id: ID!, input: ChapterUpdateInput!): Chapter!
+  deleteChapter(id: ID!): Boolean!
+
+  addCharacterToBook(
+    bookId: ID!
+    input: AddCharacterToBookInput!
+  ): BookCharacter!
+  updateBookCharacterRole(
+    bookId: ID!
+    characterId: ID!
+    input: UpdateBookCharacterRoleInput!
+  ): BookCharacter!
+  removeCharacterFromBook(bookId: ID!, characterId: ID!): Boolean!
+
+  addCharacterToChapter(input: AddCharacterToChapterInput!): ChapterCharacter!
+  removeCharacterFromChapter(chapterId: ID!, characterId: ID!): Boolean!
+
+  createLoreFolder(input: LoreFolderCreateInput!): LoreFolder!
+  updateLoreFolder(id: ID!, input: LoreFolderUpdateInput!): LoreFolder!
+  deleteLoreFolder(id: ID!): Boolean!
+
+  createLoreDocument(input: LoreDocumentCreateInput!): LoreDocument!
+  updateLoreDocument(id: ID!, input: LoreDocumentUpdateInput!): LoreDocument!
+  archiveLoreDocument(id: ID!): LoreDocument!
+  unarchiveLoreDocument(id: ID!): LoreDocument!
+  deleteLoreDocument(id: ID!): Boolean!
+
+  updateNameRegistryEntry(id: ID!, ignored: Boolean!): NameRegistryEntry!
+
+  createTemporalMarker(
+    chapterId: ID!
+    input: TemporalMarkerCreateInput!
+  ): ChapterTemporalMarker!
+  updateTemporalMarker(
+    id: ID!
+    input: TemporalMarkerUpdateInput!
+  ): ChapterTemporalMarker!
+  deleteTemporalMarker(id: ID!): Boolean!
+
+  createTimelineEvent(input: TimelineEventCreateInput!): TimelineEvent!
+  updateTimelineEvent(id: ID!, input: TimelineEventUpdateInput!): TimelineEvent!
+  deleteTimelineEvent(id: ID!): Boolean!
+
+  # Real side effects (recalculates every marker's position in the
+  # project), not a field-selection query -- reuses
+  # recalculate_project_timeline directly, same as the REST route did.
+  recalculateTimeline(projectId: ID!): RecalculationResult!
+
+  # The only write path for editions/edition_chapters/edition_acts -- no
+  # update/delete by design (see the Edition type's own doc comment).
+  createEdition(bookId: ID!, input: EditionCreateInput!): Edition!
+}
+
+input TimelineEventCreateInput {
+  projectId: ID!
+  seriesId: ID
+  name: String!
+  description: String
+  calculatedDay: Int
+  isAnchor: Boolean = false
+  sourceChapterId: ID
+}
+
+input TimelineEventUpdateInput {
+  name: String
+  description: String
+  seriesId: ID
+  calculatedDay: Int
+  isAnchor: Boolean
+  sourceChapterId: ID
+}
+
+# editionNumber omitted -> auto-increments from the book's highest existing
+# edition (or 1 for the first). An explicit collision is rejected.
+input EditionCreateInput {
+  editionNumber: Int
+  label: String
+  notes: String
+}
+
+# TemporalMarkerCreateInput mirrors ChapterTemporalMarkerCreate
+# (api/schemas.py) -- relationType required, matching REST. Update is
+# skip-if-none like Series/Act/Chapter's own update inputs, plus
+# clearRelationTarget (REST's own explicit-clear escape hatch, since an
+# omitted relationTargetChapterId/EventId can't be distinguished from "leave
+# it alone" any other way).
+input TemporalMarkerCreateInput {
+  temporalRelation: String
+  relationType: RelationType!
+  relationTargetChapterId: ID
+  relationTargetEventId: ID
+  duration: String
+  durationValue: Int
+  durationUnit: DurationUnit
+  chapterDurationValue: Int
+  chapterDurationUnit: DurationUnit
+  precision: PrecisionType
+  confidence: ConfidenceLevel
+  evidenceQuote: String
+  source: String
+  notes: String
+}
+
+input TemporalMarkerUpdateInput {
+  temporalRelation: String
+  relationType: RelationType
+  relationTargetChapterId: ID
+  relationTargetEventId: ID
+  duration: String
+  durationValue: Int
+  durationUnit: DurationUnit
+  chapterDurationValue: Int
+  chapterDurationUnit: DurationUnit
+  precision: PrecisionType
+  confidence: ConfidenceLevel
+  evidenceQuote: String
+  source: String
+  notes: String
+  clearRelationTarget: Boolean
+}
