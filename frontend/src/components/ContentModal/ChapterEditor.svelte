@@ -9,7 +9,7 @@
   import { getChapterTemporalMarker } from "../../js/api/temporal-markers.ts";
   import TimespanEditorModal from "../TimespanEditorModal.svelte";
   import { showNotification } from "../../js/utils/notifications.ts";
-  import { formatTimelineDay } from "../../utils/formatting.ts";
+  import { countWords, formatTimelineDay } from "../../utils/formatting.ts";
   import { renderMarkdown } from "../../utils/markdown-render.ts";
   import { countOccurrences, termsFor } from "../../utils/search-highlight.ts";
   import { createMarkdownEditor, replaceEditorContent } from "../../js/codemirror/editor.ts";
@@ -247,11 +247,12 @@
 
   function initializeEditor(container: HTMLDivElement) {
     try {
+      wordCount = countWords(chapterContent);
       editorView = createMarkdownEditor({
         parent: container,
         doc: chapterContent,
         onChange: (content) => {
-          wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
+          wordCount = countWords(content);
           autosave.markDirty();
 
           // Extract markdown H1 heading as the title if still "New Chapter"
@@ -329,7 +330,7 @@
    *  autosave, and the cancel-restore path. No notifications, no close. */
   async function persistCurrent() {
     const content = chrome.currentEditorText();
-    const wordCountForSave = content.trim() ? content.trim().split(/\s+/).length : 0;
+    const wordCountForSave = countWords(content);
 
     const data = {
       title: chapterTitle.trim(),
@@ -489,7 +490,7 @@
                 type="text"
                 bind:value={chapterTitle}
                 oninput={autosave.markDirty}
-                class="input input-sm input-ghost flex-1 min-w-0 font-semibold text-lg px-2 focus:input-bordered"
+                class="input input-sm input-ghost flex-1 min-w-0 font-semibold text-lg px-2"
                 placeholder="Chapter title"
                 disabled={loading || saving}
               />
@@ -498,7 +499,7 @@
                 bind:value={chapterSequence}
                 oninput={autosave.markDirty}
                 min="1"
-                class="input input-sm input-bordered w-20"
+                class="input input-sm w-20"
                 placeholder="#"
                 disabled={loading || saving}
               />
@@ -592,7 +593,7 @@
               type="text"
               bind:value={chapterSummary}
               oninput={autosave.markDirty}
-              class="input input-sm input-bordered flex-1"
+              class="input input-sm flex-1"
               placeholder="Brief chapter summary (optional)"
               disabled={loading || saving}
             />

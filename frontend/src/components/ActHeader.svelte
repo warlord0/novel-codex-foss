@@ -142,7 +142,7 @@
           bind:this={titleInputElement}
           bind:value={editedTitle}
           onkeydown={handleKeydown}
-          class="input input-sm input-bordered bg-base-100"
+          class="input input-sm bg-base-100"
           style="width: 300px;"
           disabled={saving}
           placeholder="Act title"
@@ -154,7 +154,7 @@
           id="act-subtitle"
           bind:value={editedDescription}
           onkeydown={handleKeydown}
-          class="input input-sm input-bordered bg-base-100"
+          class="input input-sm bg-base-100"
           style="width: 300px;"
           disabled={saving}
           placeholder="Optional subtitle for ePUB export"
@@ -168,7 +168,7 @@
           onkeydown={handleKeydown}
           type="number"
           min="1"
-          class="input input-sm input-bordered bg-base-100 w-24"
+          class="input input-sm bg-base-100 w-24"
           disabled={saving}
           placeholder="Chapter #"
         />

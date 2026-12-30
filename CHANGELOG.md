@@ -4,6 +4,27 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
+### Upgrading
+
+- **Breaking:** character portraits are removed. The migration that runs on start drops the `portrait_*` columns, so **back up the `data` volume first** if you have portraits you want to keep. Files already in `uploads/character-portraits` stay on disk and can be deleted by hand. The last release with portraits is `v0.1.1`
+
+### Changed
+
+- **Breaking:** removed character portrait images: the Portraits toggle, the card image and drop zone, the editor's portrait section, the upload and delete routes, and the `portrait_*` columns and GraphQL fields. The MCP character tools no longer return or accept portrait fields
+- Choosing a theme sweeps the new one out in a circle from the theme button, using the browser's view transitions. It is skipped for people who ask for reduced motion and in browsers without view transitions
+- Removed the GraphQL benchmark script and what only it used: the REST `GET /api/v1/lore-folders/` route, the dev-only `/ping` and `/debug/query-count` endpoints, and the cumulative query counter. The Server-Timing header stays
+- The development compose services restart unless stopped, so they come back after a reboot
+
+### Fixed
+
+- The Create/Edit Novel, Series and Editions forms had labels beside some fields and above others, inputs of different widths, and a horizontal scrollbar, because they still used daisyUI 4 class names. Every label now sits above its field, inputs fill their column, and related fields are grouped
+- Remaining daisyUI 4 class names across the frontend: the grid/list, Title/Content, Chapters/Characters and history compare button groups are now joined groups again, checkbox and toggle rows no longer use the old `label` classes, and the dead `*-bordered` classes are gone. `npm run format:check` now passes
+- `POST /graphql` without the trailing slash returned 405 in the published image, because the frontend mount caught it. It now redirects to `/graphql/`
+- The chapter, character and lore editors showed "0 words" until you typed. They now count the loaded text when they open
+- Changing a character's role on the Characters tab no longer reloads the whole planner page and scrolls you back to the top
+
 ## [0.1.1] - 2026-12-28
 
 ### Changed

@@ -145,9 +145,6 @@ class CharacterBase(BaseModel):
     description: str | None = Field(None, max_length=MAX_CHARACTER_DESCRIPTION_LENGTH)
     skip_in_character_finder: bool | None = False
     is_favourite: bool | None = False
-    portrait_x: float | None = 50.0
-    portrait_y: float | None = 20.0
-    portrait_zoom: float | None = 1.0
 
 
 class CharacterCreate(CharacterBase):
@@ -157,7 +154,6 @@ class CharacterCreate(CharacterBase):
 class CharacterResponse(ORMBase, CharacterBase):
     id: int
     project_id: int
-    portrait_image: str | None = None
     created_at: datetime
     updated_at: datetime | None = None
     american_spellings_count: int | None = None

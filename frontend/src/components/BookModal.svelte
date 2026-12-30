@@ -366,11 +366,10 @@
 
       <!-- Two-column layout -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Left column -->
+        <!-- Left column: the book itself -->
         <div class="space-y-4">
-          <div class="form-control">
-            <!-- svelte-ignore a11y_label_has_associated_control -->
-            <label class="label"><span class="label-text">Cover Image</span></label>
+          <div class="flex flex-col gap-1">
+            <span class="text-sm font-medium">Cover Image</span>
             <input
               bind:this={coverFileInput}
               type="file"
@@ -462,9 +461,7 @@
             </div>
             {#if coverImageUrl}
               <div class="mt-2">
-                <label for="book-cover-zoom" class="label py-0"
-                  ><span class="label-text text-xs">Zoom</span></label
-                >
+                <label for="book-cover-zoom" class="text-xs text-base-content/70">Zoom</label>
                 <input
                   id="book-cover-zoom"
                   type="range"
@@ -477,29 +474,27 @@
               </div>
             {/if}
           </div>
-          <div class="form-control">
-            <label for="book-title" class="label"><span class="label-text">Novel Title</span></label
-            >
+          <div class="flex flex-col gap-1">
+            <label for="book-title" class="text-sm font-medium">Novel Title</label>
             <input
               id="book-title"
               type="text"
               name="title"
               placeholder="Enter novel title"
-              class="input input-bordered"
+              class="input w-full"
               required
               bind:value={bookData.title}
             />
           </div>
-          <div class="form-control">
-            <!-- svelte-ignore a11y_label_has_associated_control -->
-            <label class="label"><span class="label-text">Project</span></label>
+          <div class="flex flex-col gap-1">
+            <span class="text-sm font-medium">Project</span>
             {#if showNewProjectInput}
               <div class="flex gap-2">
                 <input
                   type="text"
                   bind:value={newProjectName}
                   placeholder="New project name"
-                  class="input input-bordered flex-1"
+                  class="input flex-1 min-w-0"
                   onkeydown={(e) =>
                     e.key === "Enter" && (e.preventDefault(), handleCreateProject())}
                 />
@@ -541,7 +536,7 @@
               <div class="flex gap-2">
                 <select
                   name="project_id"
-                  class="select select-bordered flex-1"
+                  class="select flex-1 min-w-0"
                   required
                   bind:value={bookData.project_id}
                 >
@@ -568,89 +563,15 @@
               </div>
             {/if}
           </div>
-          <div class="form-control">
-            <label for="book-isbn" class="label"><span class="label-text">ISBN</span></label>
-            <input
-              id="book-isbn"
-              type="text"
-              name="isbn"
-              placeholder="978-0-123456-78-9"
-              class="input input-bordered"
-              bind:value={bookData.isbn}
-            />
-          </div>
-          <div class="form-control">
-            <label for="book-asin" class="label"><span class="label-text">Amazon ASIN</span></label>
-            <input
-              id="book-asin"
-              type="text"
-              name="asin"
-              placeholder="B08N5WRWNW"
-              class="input input-bordered"
-              bind:value={bookData.asin}
-            />
-          </div>
-          <div class="form-control">
-            <label for="book-goodreads-id" class="label"
-              ><span class="label-text">Goodreads ID</span></label
-            >
-            <input
-              id="book-goodreads-id"
-              type="text"
-              name="goodreads_id"
-              placeholder="12345678"
-              class="input input-bordered"
-              bind:value={bookData.goodreads_id}
-            />
-          </div>
-        </div>
-
-        <!-- Right column -->
-        <div class="space-y-4">
-          <div class="form-control">
-            <label for="book-synopsis" class="label"
-              ><span class="label-text">Synopsis (Optional)</span></label
-            >
-            <textarea
-              id="book-synopsis"
-              name="synopsis"
-              placeholder="A brief description of the novel"
-              class="textarea textarea-bordered h-48"
-              rows="8"
-              bind:value={bookData.synopsis}
-            ></textarea>
-          </div>
-          <div class="form-control">
-            <label for="book-dedication" class="label"
-              ><span class="label-text">Dedication (Optional)</span></label
-            >
-            <textarea
-              id="book-dedication"
-              name="dedication"
-              placeholder="For my mother.
-
-*In loving memory.*"
-              class="textarea textarea-bordered h-24"
-              rows="4"
-              bind:value={bookData.dedication}
-            ></textarea>
-            <label class="label" for="book-dedication">
-              <span class="label-text-alt"
-                >Shown on its own centred page before chapter 1. Use *italics* for an attribution
-                line.</span
-              >
-            </label>
-          </div>
-          <div class="form-control">
-            <!-- svelte-ignore a11y_label_has_associated_control -->
-            <label class="label"><span class="label-text">Series (Optional)</span></label>
+          <div class="flex flex-col gap-1">
+            <span class="text-sm font-medium">Series (Optional)</span>
             {#if showNewSeriesInput}
               <div class="flex gap-2">
                 <input
                   type="text"
                   bind:value={newSeriesName}
                   placeholder="New series name"
-                  class="input input-bordered flex-1"
+                  class="input flex-1 min-w-0"
                   onkeydown={(e) => e.key === "Enter" && (e.preventDefault(), handleCreateSeries())}
                 />
                 <button
@@ -691,7 +612,7 @@
               <div class="flex gap-2">
                 <select
                   name="series_id"
-                  class="select select-bordered flex-1"
+                  class="select flex-1 min-w-0"
                   bind:value={bookData.series_id}
                 >
                   <option value={null}>Not part of a series</option>
@@ -717,9 +638,8 @@
               </div>
             {/if}
           </div>
-          <div class="form-control">
-            <label for="book-series-number" class="label"
-              ><span class="label-text">Book Number in Series</span></label
+          <div class="flex flex-col gap-1">
+            <label for="book-series-number" class="text-sm font-medium">Book Number in Series</label
             >
             <input
               id="book-series-number"
@@ -727,65 +647,129 @@
               name="series_number"
               min="0"
               placeholder="e.g., 1 (0 = not numbered in series)"
-              class="input input-bordered"
+              class="input w-full"
               disabled={!bookData.series_id}
               required={!!bookData.series_id}
               bind:value={bookData.series_number}
             />
           </div>
+        </div>
 
-          <div class="form-control">
-            <label for="book-age-rating" class="label"
-              ><span class="label-text">Age Rating</span></label
-            >
-            <select
-              id="book-age-rating"
-              name="age_rating"
-              class="select select-bordered"
-              bind:value={bookData.age_rating}
-            >
-              <option value={null}>Not specified</option>
-              <option value="0-2">Ages 0–2 (Baby/Toddler)</option>
-              <option value="3-5">Ages 3–5 (Picture Books)</option>
-              <option value="6-8">Ages 6–8 (Early Readers)</option>
-              <option value="9-12">Ages 9–12 (Middle Grade)</option>
-              <option value="13-17">Ages 13–17 (Teen / YA)</option>
-              <option value="18+">18+ (Adults Only)</option>
-            </select>
+        <!-- Right column: description and publishing details -->
+        <div class="space-y-4">
+          <div class="flex flex-col gap-1">
+            <label for="book-synopsis" class="text-sm font-medium">Synopsis (Optional)</label>
+            <textarea
+              id="book-synopsis"
+              name="synopsis"
+              placeholder="A brief description of the novel"
+              class="textarea w-full h-48"
+              rows="8"
+              bind:value={bookData.synopsis}
+            ></textarea>
           </div>
-          <div class="form-control">
-            <label for="book-genres" class="label"><span class="label-text">Genres</span></label>
+          <div class="flex flex-col gap-1">
+            <label for="book-dedication" class="text-sm font-medium">Dedication (Optional)</label>
+            <textarea
+              id="book-dedication"
+              name="dedication"
+              placeholder="For my mother.
+
+*In loving memory.*"
+              class="textarea w-full h-24"
+              rows="4"
+              bind:value={bookData.dedication}
+            ></textarea>
+            <span class="text-xs text-base-content/60"
+              >Shown on its own centred page before chapter 1. Use *italics* for an attribution
+              line.</span
+            >
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="book-genres" class="text-sm font-medium">Genres</label>
             <input
               id="book-genres"
               type="text"
               name="genres"
               placeholder="e.g., Fantasy, Adventure, Romance"
-              class="input input-bordered"
+              class="input w-full"
               bind:value={bookData.genres}
             />
-            <span class="text-xs text-base-content/60 mt-1">Comma-separated list of genres</span>
+            <span class="text-xs text-base-content/60">Comma-separated list of genres</span>
           </div>
-          <div class="form-control">
-            <label for="book-published-date" class="label"
-              ><span class="label-text">Published Date</span></label
-            >
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1">
+              <label for="book-age-rating" class="text-sm font-medium">Age Rating</label>
+              <select
+                id="book-age-rating"
+                name="age_rating"
+                class="select w-full"
+                bind:value={bookData.age_rating}
+              >
+                <option value={null}>Not specified</option>
+                <option value="0-2">Ages 0–2 (Baby/Toddler)</option>
+                <option value="3-5">Ages 3–5 (Picture Books)</option>
+                <option value="6-8">Ages 6–8 (Early Readers)</option>
+                <option value="9-12">Ages 9–12 (Middle Grade)</option>
+                <option value="13-17">Ages 13–17 (Teen / YA)</option>
+                <option value="18+">18+ (Adults Only)</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="book-published-date" class="text-sm font-medium">Published Date</label>
+              <input
+                id="book-published-date"
+                type="date"
+                name="published_date"
+                class="input w-full"
+                bind:value={bookData.published_date}
+              />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1">
+              <label for="book-isbn" class="text-sm font-medium">ISBN</label>
+              <input
+                id="book-isbn"
+                type="text"
+                name="isbn"
+                placeholder="978-0-123456-78-9"
+                class="input w-full"
+                bind:value={bookData.isbn}
+              />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="book-asin" class="text-sm font-medium">Amazon ASIN</label>
+              <input
+                id="book-asin"
+                type="text"
+                name="asin"
+                placeholder="B08N5WRWNW"
+                class="input w-full"
+                bind:value={bookData.asin}
+              />
+            </div>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="book-goodreads-id" class="text-sm font-medium">Goodreads ID</label>
             <input
-              id="book-published-date"
-              type="date"
-              name="published_date"
-              class="input input-bordered"
-              bind:value={bookData.published_date}
+              id="book-goodreads-id"
+              type="text"
+              name="goodreads_id"
+              placeholder="12345678"
+              class="input w-full"
+              bind:value={bookData.goodreads_id}
             />
           </div>
-          <div class="form-control">
-            <label class="label cursor-pointer justify-start gap-3">
+          <div class="flex flex-col gap-1">
+            <label class="flex cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
                 name="publish_to_web"
                 class="checkbox checkbox-primary"
                 bind:checked={bookData.publish_to_web}
               />
-              <span class="label-text">Publish to website</span>
+              <span class="text-sm font-medium">Publish to website</span>
             </label>
             <span class="text-xs text-base-content/60 ml-9"
               >Include this book when running the publish export</span

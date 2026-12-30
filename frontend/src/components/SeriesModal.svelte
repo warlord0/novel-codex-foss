@@ -233,9 +233,8 @@
         <!-- Left column -->
         <div class="space-y-4">
           <!-- Cover image -->
-          <div class="form-control">
-            <!-- svelte-ignore a11y_label_has_associated_control -->
-            <label class="label"><span class="label-text">Cover Image</span></label>
+          <div class="flex flex-col gap-1">
+            <span class="text-sm font-medium">Cover Image</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -295,15 +294,9 @@
 
           {#if !series}
             <!-- Project selector (create mode only) -->
-            <div class="form-control">
-              <label for="series-project" class="label"
-                ><span class="label-text">Project</span></label
-              >
-              <select
-                id="series-project"
-                bind:value={selectedProjectId}
-                class="select select-bordered"
-              >
+            <div class="flex flex-col gap-1">
+              <label for="series-project" class="text-sm font-medium">Project</label>
+              <select id="series-project" bind:value={selectedProjectId} class="select w-full">
                 <option value={null}>No project</option>
                 {#each projects as project (project.id)}
                   <option value={project.id}>{project.title}</option>
@@ -313,28 +306,26 @@
           {/if}
 
           <!-- Title -->
-          <div class="form-control">
-            <label for="series-title" class="label"
-              ><span class="label-text">Series Title</span></label
-            >
+          <div class="flex flex-col gap-1">
+            <label for="series-title" class="text-sm font-medium">Series Title</label>
             <input
               id="series-title"
               type="text"
               placeholder="Enter series title"
-              class="input input-bordered"
+              class="input w-full"
               required
               bind:value={title}
             />
           </div>
 
           <!-- Genres -->
-          <div class="form-control">
-            <label for="series-genres" class="label"><span class="label-text">Genres</span></label>
+          <div class="flex flex-col gap-1">
+            <label for="series-genres" class="text-sm font-medium">Genres</label>
             <input
               id="series-genres"
               type="text"
               placeholder="e.g., Horror, Supernatural, Thriller"
-              class="input input-bordered"
+              class="input w-full"
               bind:value={genres}
             />
           </div>
@@ -342,14 +333,12 @@
 
         <!-- Right column -->
         <div class="space-y-4">
-          <div class="form-control">
-            <label for="series-description" class="label"
-              ><span class="label-text">Description</span></label
-            >
+          <div class="flex flex-col gap-1">
+            <label for="series-description" class="text-sm font-medium">Description</label>
             <textarea
               id="series-description"
               placeholder="A description of the series"
-              class="textarea textarea-bordered h-80"
+              class="textarea h-80 w-full"
               rows="12"
               bind:value={description}
             ></textarea>

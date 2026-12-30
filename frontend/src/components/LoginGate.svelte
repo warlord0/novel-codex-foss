@@ -29,14 +29,15 @@
       <div class="card-body gap-4">
         <h1 class="card-title text-2xl">Novel Codex</h1>
         <p class="text-sm text-base-content/70">
-          Enter your password. On a first start it is printed once in the server log
-          (<code>docker compose logs novel-codex</code>).
+          Enter your password. On a first start it is printed once in the server log (<code
+            >docker compose logs novel-codex</code
+          >).
         </p>
         <label class="floating-label">
           <span>Password</span>
           <input
             type="password"
-            class="input input-bordered w-full"
+            class="input w-full"
             placeholder="Password"
             autocomplete="current-password"
             bind:value={password}

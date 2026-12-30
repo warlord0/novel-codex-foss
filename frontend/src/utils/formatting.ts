@@ -90,3 +90,9 @@ export function stripMarkdown(text: string | null | undefined): string {
       .trim()
   );
 }
+
+/** Whitespace-separated word count, as shown by the editors and saved with a chapter. */
+export function countWords(text: string): number {
+  const trimmed = text.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}

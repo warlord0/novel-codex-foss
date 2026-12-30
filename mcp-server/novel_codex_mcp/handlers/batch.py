@@ -23,7 +23,7 @@ _GET_CHARACTERS_BATCH_QUERY = """
 query GetCharactersBatch($ids: [ID!]!) {
   charactersByIds(ids: $ids) {
     id projectId name aliases description skipInCharacterFinder isFavourite
-    portraitImage portraitX portraitY portraitZoom createdAt updatedAt
+    createdAt updatedAt
   }
 }
 """

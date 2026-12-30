@@ -19,10 +19,6 @@ def _graphql_character(**overrides):
         "description": None,
         "skipInCharacterFinder": False,
         "isFavourite": False,
-        "portraitImage": None,
-        "portraitX": 50.0,
-        "portraitY": 20.0,
-        "portraitZoom": 1.0,
         "createdAt": "2026-07-09T09:00:00",
         "updatedAt": "2026-07-09T09:00:00",
     }

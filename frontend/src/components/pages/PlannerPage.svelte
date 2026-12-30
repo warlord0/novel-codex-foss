@@ -85,7 +85,6 @@
   let characterViewMode = $state<"grid" | "list">("grid");
   // Unlike characterViewMode above, this one is deliberately persisted --
   // it's a display preference the user asked to remember across sessions.
-  let showCharacterPortraits = $state(true);
   // Not persisted -- resets to "this book only" per session, same as
   // characterViewMode above.
   let showAllCharacters = $state(false);
@@ -596,20 +595,9 @@
       window.location.hash = expectedHash;
     }
 
-    showCharacterPortraits =
-      (localStorage.getItem(CONFIG.STORAGE_KEYS.CHARACTERS_SHOW_PORTRAITS) ?? "true") === "true";
-
     // Load all data
     await loadData();
   });
-
-  function toggleCharacterPortraits() {
-    showCharacterPortraits = !showCharacterPortraits;
-    localStorage.setItem(
-      CONFIG.STORAGE_KEYS.CHARACTERS_SHOW_PORTRAITS,
-      String(showCharacterPortraits)
-    );
-  }
 
   function toggleShowAllCharacters() {
     showAllCharacters = !showAllCharacters;
@@ -724,7 +712,13 @@
     try {
       await booksAPI.updateCharacterRole(book.id, characterId, newRole);
       showNotification("Character role updated", "success");
-      await loadData();
+      // Update the role in place and rebuild the per-chapter map. Deliberately NOT
+      // loadData() -- it gates the whole page behind appState.loading.chapters,
+      // which unmounts/remounts everything and resets scroll position.
+      const roles = new SvelteMap(characterRoles);
+      roles.set(characterId, newRole);
+      characterRoles = roles;
+      await refreshChapterCharacters();
     } catch (error) {
       console.error("Failed to update character role:", error);
       showNotification("Failed to update character role", "error");
@@ -796,9 +790,6 @@
             description: decision.parsed.description || existing.description,
             skip_in_character_finder: existing.skip_in_character_finder,
             is_favourite: existing.is_favourite,
-            portrait_x: existing.portrait_x,
-            portrait_y: existing.portrait_y,
-            portrait_zoom: existing.portrait_zoom,
           });
           // Ensure they're also linked to the current book — ignore 400 (already associated)
           await booksAPI
@@ -1826,9 +1817,12 @@
 
         <!-- Bottom row (mobile) / Center (desktop): View mode tabs -->
         <div class="flex items-center justify-center lg:justify-start gap-2">
-          <div class="btn-group">
+          <div class="join">
             <button
-              class={["btn btn-sm hover:bg-base-300", { "btn-active": activeTab === "plan" }]}
+              class={[
+                "join-item btn btn-sm hover:bg-base-300",
+                { "btn-active": activeTab === "plan" },
+              ]}
               onclick={() => switchTab("plan")}
               title="Chapters view"
             >
@@ -1843,7 +1837,10 @@
               <span class="hidden sm:inline ml-1">Chapters</span>
             </button>
             <button
-              class={["btn btn-sm hover:bg-base-300", { "btn-active": activeTab === "characters" }]}
+              class={[
+                "join-item btn btn-sm hover:bg-base-300",
+                { "btn-active": activeTab === "characters" },
+              ]}
               onclick={() => switchTab("characters")}
               title="Characters view"
             >
@@ -1858,7 +1855,10 @@
               <span class="hidden sm:inline ml-1">Characters</span>
             </button>
             <button
-              class={["btn btn-sm hover:bg-base-300", { "btn-active": activeTab === "lore" }]}
+              class={[
+                "join-item btn btn-sm hover:bg-base-300",
+                { "btn-active": activeTab === "lore" },
+              ]}
               onclick={() => switchTab("lore")}
               title="Lore view"
             >
@@ -2011,7 +2011,6 @@
           searchQuery={characterSearchQuery}
           roleFilter={characterRoleFilter}
           viewMode={characterViewMode}
-          showPortraits={showCharacterPortraits}
           {showAllCharacters}
           {inBookCharacterIds}
           onUpdateSearchQuery={(data) => {
@@ -2024,7 +2023,6 @@
           onUpdateViewMode={(data) => {
             characterViewMode = data.mode;
           }}
-          onToggleShowPortraits={toggleCharacterPortraits}
           onToggleShowAllCharacters={toggleShowAllCharacters}
           onAddCharacter={handleAddCharacter}
           onViewCharacter={(data) => handleCharacterView(data.characterId)}

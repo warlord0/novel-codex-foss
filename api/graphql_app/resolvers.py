@@ -24,7 +24,6 @@ reused here even though it would have saved a few lines on `documents`.
 import asyncio
 from collections.abc import Coroutine
 from datetime import datetime
-from pathlib import Path
 from typing import TypedDict, cast
 
 from ariadne import EnumType, MutationType, ObjectType, QueryType, ScalarType
@@ -1700,19 +1699,6 @@ def resolve_delete_series(_obj: object, info: GraphQLResolveInfo, id: int) -> bo
 # called inline, no deferral needed. Same reasoning, not reinvented.
 
 
-def _delete_character_portrait_file(portrait_path: str | None) -> None:
-    # routes/characters.py has an equivalent (_delete_portrait_file), but
-    # it's underscore-prefixed -- module-private by convention. At 4 lines,
-    # duplicating is cheaper and less surprising than importing a private
-    # name across modules, unlike Book's delete_old_cover_image (already
-    # public, already multi-file, worth actually sharing).
-    if not portrait_path:
-        return
-    path = Path(portrait_path)
-    if path.exists():
-        path.unlink(missing_ok=True)
-
-
 @mutation.field("createCharacter")
 def resolve_create_character(
     _obj: object, info: GraphQLResolveInfo, input: dict[str, object]
@@ -1749,9 +1735,8 @@ def resolve_update_character(
     if character_obj is None:
         raise _not_found("Character", id)
 
-    # Matches REST's update_character exactly: name/aliases/description/
-    # skipInCharacterFinder/isFavourite always overwritten (even to null/
-    # false), portraitX/Y/Zoom only applied when explicitly provided.
+    # name/aliases/description/skipInCharacterFinder/isFavourite are always
+    # overwritten (even to null/false).
     new_description = input.get("description")
     description_changed = character_obj.description != new_description
     character_obj.name = input["name"]
@@ -1759,12 +1744,6 @@ def resolve_update_character(
     character_obj.description = new_description
     character_obj.skip_in_character_finder = input["skip_in_character_finder"]
     character_obj.is_favourite = input["is_favourite"]
-    if input.get("portrait_x") is not None:
-        character_obj.portrait_x = input["portrait_x"]
-    if input.get("portrait_y") is not None:
-        character_obj.portrait_y = input["portrait_y"]
-    if input.get("portrait_zoom") is not None:
-        character_obj.portrait_zoom = input["portrait_zoom"]
 
     db.commit()
     db.refresh(character_obj)
@@ -1787,7 +1766,6 @@ def resolve_delete_character(_obj: object, info: GraphQLResolveInfo, id: int) ->
     character_obj = db.query(Character).filter(Character.id == id).first()
     if character_obj is None:
         raise _not_found("Character", id)
-    _delete_character_portrait_file(character_obj.portrait_image)
     character_id = character_obj.id
     db.delete(character_obj)
     db.commit()
@@ -1857,8 +1835,7 @@ def resolve_delete_act(_obj: object, info: GraphQLResolveInfo, id: int) -> bool:
 # reorder_chapter_sequence (both imported directly from routes/chapters.py
 # rather than reimplemented -- real, non-trivial logic, same reuse
 # precedent as delete_old_cover_image/build_folder_path, unlike
-# Character's tiny 4-line _delete_portrait_file which was cheaper to
-# duplicate than import). Both functions already commit their own
+# a tiny helper that was cheaper to duplicate than import). Both functions already commit their own
 # changes, matching REST's exact two-commit sequence (chapter first,
 # then the book's recomputed word_count) rather than trying to fold
 # everything into one transaction.

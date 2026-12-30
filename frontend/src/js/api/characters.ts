@@ -3,11 +3,7 @@
 // Exported function names, signatures, and the snake_case Character shape
 // are unchanged from the REST implementation this replaces -- callers
 // don't need to change at all, only what happens behind these functions.
-//
-// Portrait image upload/delete stay REST-only, same reasoning as Book's
-// cover image: multipart file I/O doesn't fit GraphQL cleanly.
 
-import { apiClient } from "./client.ts";
 import { graphqlRequest } from "./graphql-client.ts";
 import type {
   Character,
@@ -24,10 +20,6 @@ interface GraphQLCharacter {
   description: string | null;
   skipInCharacterFinder: boolean;
   isFavourite: boolean;
-  portraitImage: string | null;
-  portraitX: number;
-  portraitY: number;
-  portraitZoom: number;
   bookAppearances?: { bookId: string; bookTitle: string }[];
   firstAppearance?: {
     bookId: string;
@@ -62,10 +54,6 @@ function mapCharacter(character: GraphQLCharacter): Character {
     description: character.description,
     skip_in_character_finder: character.skipInCharacterFinder,
     is_favourite: character.isFavourite,
-    portrait_image: character.portraitImage,
-    portrait_x: character.portraitX,
-    portrait_y: character.portraitY,
-    portrait_zoom: character.portraitZoom,
     book_appearances: bookAppearances,
     first_appearance: firstAppearance,
   };
@@ -76,7 +64,6 @@ function mapCharacter(character: GraphQLCharacter): Character {
 // the Character type's own comment in api.types.ts.
 const CHARACTER_FIELDS = `
   id projectId name aliases description skipInCharacterFinder isFavourite
-  portraitImage portraitX portraitY portraitZoom
 `;
 
 /**
@@ -120,10 +107,8 @@ export async function getCharacter(characterId: number): Promise<Character> {
 /**
  * Create a new character
  *
- * isFavourite/portraitX/Y/Zoom aren't sent even if present on `data` --
- * CharacterCreateInput doesn't expose them (REST's create_character
- * silently discards them too; matched here by the input type simply not
- * having the fields, same as the backend's own scoping decision).
+ * isFavourite isn't sent even if present on `data` -- CharacterCreateInput
+ * doesn't expose it.
  */
 export async function createCharacter(data: Partial<Omit<Character, "id">>): Promise<Character> {
   const input = {
@@ -145,10 +130,8 @@ export async function createCharacter(data: Partial<Omit<Character, "id">>): Pro
 /**
  * Update a character
  *
- * Matches REST's update_character exactly: name/aliases/description/
- * skipInCharacterFinder/isFavourite are always overwritten (even to
- * null/false); portraitX/Y/Zoom are only applied when explicitly
- * provided.
+ * name/aliases/description/skipInCharacterFinder/isFavourite are always
+ * overwritten (even to null/false).
  */
 export async function updateCharacter(
   characterId: number,
@@ -160,9 +143,6 @@ export async function updateCharacter(
     description: data.description,
     skipInCharacterFinder: data.skip_in_character_finder,
     isFavourite: data.is_favourite,
-    portraitX: data.portrait_x,
-    portraitY: data.portrait_y,
-    portraitZoom: data.portrait_zoom,
   };
   const result = await graphqlRequest<{ updateCharacter: GraphQLCharacter }>(
     `mutation UpdateCharacter($id: ID!, $input: CharacterUpdateInput!) {
@@ -188,26 +168,4 @@ export async function deleteCharacter(characterId: number): Promise<void> {
  */
 export async function getCharactersByProject(projectId: number): Promise<Character[]> {
   return getCharacters({ project_id: projectId });
-}
-
-/**
- * Upload a portrait image for a character
- */
-export async function uploadCharacterPortrait(
-  characterId: number,
-  file: File
-): Promise<{ portrait_image: string }> {
-  const formData = new FormData();
-  formData.append("file", file);
-  return apiClient.upload<{ portrait_image: string }>(
-    `/characters/${characterId}/portrait-image`,
-    formData
-  );
-}
-
-/**
- * Delete a character's portrait image
- */
-export async function deleteCharacterPortrait(characterId: number): Promise<void> {
-  return apiClient.delete<void>(`/characters/${characterId}/portrait-image`);
 }

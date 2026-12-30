@@ -139,7 +139,7 @@ Tiny Markdown Editor is used for chapter content, lore documents, and character 
 
 ### Image Uploads
 
-Book cover and character portrait uploads with:
+Book and series cover uploads with:
 
 - Client and server-side validation (10MB, jpg/png/webp)
 - Interactive pan/zoom editor — drag to reposition, scroll to zoom

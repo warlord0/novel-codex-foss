@@ -679,7 +679,7 @@ async def handle_unarchive_lore_document(arguments: dict[str, Any]) -> dict[str,
 # mutation is expected REST behavior, not an accidental N+1.
 _CHARACTER_MUTATION_FIELDS_GQL = (
     "id projectId name aliases description skipInCharacterFinder isFavourite "
-    "portraitImage portraitX portraitY portraitZoom americanSpellingsCount "
+    "americanSpellingsCount "
     "createdAt updatedAt"
 )
 
@@ -776,10 +776,8 @@ async def handle_update_character(arguments: dict[str, Any]) -> dict[str, Any] |
     # skipInCharacterFinder/isFavourite as arguments at all, so both must
     # be explicitly re-sent from `current` to *preserve* them; omitting
     # them would hit CharacterUpdateInput's `Boolean = false` SDL default
-    # and silently reset them on every call. portraitX/Y/Zoom have no
-    # such default (skip-if-none in the resolver) and aren't exposed
-    # here either, so they're safe to leave out entirely -- unlike Book's
-    # word_count/cover fields, this one genuinely needs the resend.
+    # and silently reset them on every call. Unlike Book's word_count/cover
+    # fields, this one genuinely needs the resend.
     input_data = {
         "name": arguments.get("name", current.get("name")),
         "aliases": arguments.get("aliases", current.get("aliases")),

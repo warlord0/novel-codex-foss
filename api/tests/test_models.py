@@ -185,9 +185,6 @@ def test_character_column_defaults_after_insert(db_session):
     db_session.commit()
     db_session.refresh(c)
 
-    assert c.portrait_x == 50.0
-    assert c.portrait_y == 20.0
-    assert c.portrait_zoom == 1.0
     assert c.skip_in_character_finder is False
     assert c.is_favourite is False
 

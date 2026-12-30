@@ -1,16 +1,11 @@
 <script lang="ts">
   import type { Character } from "../types/index.js";
   import { stripMarkdown } from "../utils/formatting.js";
-  import { uploadCharacterPortrait } from "../js/api/characters.ts";
-  import { showNotification } from "../js/utils/notifications.ts";
-  import CONFIG from "../js/config.ts";
-  import BookLoader from "./BookLoader.svelte";
 
   const {
     character,
     role = "other",
     isFavourite = false,
-    showPortraits = true,
     isInBook = true,
     showAllCharacters = false,
     onView,
@@ -23,7 +18,6 @@
     character: Character;
     role?: string;
     isFavourite?: boolean;
-    showPortraits?: boolean;
     isInBook?: boolean;
     showAllCharacters?: boolean;
     onView: (characterId: number) => void;
@@ -33,23 +27,6 @@
     onDescriptionClick: (characterId: number) => void;
     onRoleChange: (characterId: number, newRole: string) => void;
   } = $props();
-
-  // Local portrait override — set after a successful drop upload so the card
-  // updates immediately without waiting for the parent to refresh.
-  let uploadedPortraitImage = $state<string | null>(null);
-  let portraitUploading = $state(false);
-  let dragCounter = $state(0);
-
-  const displayPortraitImage = $derived(uploadedPortraitImage ?? character.portrait_image);
-  const portraitUrl = $derived(
-    displayPortraitImage
-      ? `${CONFIG.API_BASE_URL.replace("/api/v1", "")}/${displayPortraitImage}`
-      : null
-  );
-  const portraitX = $derived(character.portrait_x ?? 50);
-  const portraitY = $derived(character.portrait_y ?? 20);
-  const portraitZoom = $derived(character.portrait_zoom ?? 1.0);
-  const isDragOver = $derived(dragCounter > 0);
 
   // Common titles to remove
   const titles = [
@@ -151,112 +128,27 @@
       onRoleChange(character.id, newRole);
     }
   }
-
-  function onDragEnter(e: DragEvent) {
-    if (!e.dataTransfer?.types.includes("Files")) return;
-    e.preventDefault();
-    dragCounter++;
-  }
-
-  function onDragOver(e: DragEvent) {
-    if (!e.dataTransfer?.types.includes("Files")) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "copy";
-  }
-
-  function onDragLeave() {
-    dragCounter = Math.max(0, dragCounter - 1);
-  }
-
-  async function onDrop(e: DragEvent) {
-    e.preventDefault();
-    dragCounter = 0;
-
-    const file = e.dataTransfer?.files?.[0];
-    if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) return;
-
-    portraitUploading = true;
-    try {
-      const result = await uploadCharacterPortrait(character.id, file);
-      uploadedPortraitImage = result.portrait_image;
-    } catch {
-      showNotification("Failed to upload portrait", "error");
-    } finally {
-      portraitUploading = false;
-    }
-  }
 </script>
 
 <div
   role="article"
   class={[
-    "card bg-base-100 border shadow-xs hover:shadow-md card-lift character-drop-zone",
+    "card bg-base-100 border shadow-xs hover:shadow-md card-lift",
     {
-      "border-primary": isDragOver,
-      "ring-2": isDragOver,
-      "ring-primary": isDragOver,
-      "border-primary/40": !isDragOver && showAllCharacters && isInBook,
-      "border-base-300": !isDragOver && !(showAllCharacters && isInBook),
+      "border-primary/40": showAllCharacters && isInBook,
+      "border-base-300": !(showAllCharacters && isInBook),
     },
   ]}
   data-character-id={character.id}
-  ondragenter={onDragEnter}
-  ondragover={onDragOver}
-  ondragleave={onDragLeave}
-  ondrop={onDrop}
 >
-  <!-- Portrait image -->
-  {#if showPortraits && (portraitUrl || isDragOver)}
-    <div class="portrait-container rounded-t-box overflow-hidden relative">
-      {#if portraitUrl}
-        <img
-          src={portraitUrl}
-          alt={character.name}
-          class="portrait-img"
-          style="object-position: {portraitX}% {portraitY}%; transform: scale({portraitZoom}); transform-origin: {portraitX}% {portraitY}%;"
-        />
-      {:else}
-        <div class="w-full h-full bg-base-200"></div>
-      {/if}
-
-      <!-- Drop overlay -->
-      {#if isDragOver}
-        <div class="absolute inset-0 bg-primary/20 flex items-center justify-center">
-          <div
-            class="bg-base-100/90 rounded-lg px-3 py-2 text-sm font-medium text-primary flex items-center gap-2"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-              />
-            </svg>
-            Drop to set portrait
-          </div>
-        </div>
-      {/if}
-
-      <!-- Upload spinner -->
-      {#if portraitUploading}
-        <div class="absolute inset-0 bg-base-100/60 flex items-center justify-center">
-          <BookLoader size={40} />
-        </div>
-      {/if}
-    </div>
-  {/if}
-
   <div class="card-body p-4">
-    <!-- Header: avatar (no portrait) | name | actions -->
+    <!-- Header: avatar | name | actions -->
     <div class="flex items-center gap-2 mb-2">
-      {#if !showPortraits || !portraitUrl}
-        <div class="avatar avatar-placeholder shrink-0">
-          <div class="{roleAvatarClass} rounded-full w-10 h-10">
-            <span class="text-sm">{initials}</span>
-          </div>
+      <div class="avatar avatar-placeholder shrink-0">
+        <div class="{roleAvatarClass} rounded-full w-10 h-10">
+          <span class="text-sm">{initials}</span>
         </div>
-      {/if}
+      </div>
 
       <div class="flex-1 min-w-0">
         <h3 class="font-semibold text-base truncate">
@@ -422,24 +314,3 @@
     </div>
   </div>
 </div>
-
-<style>
-  .portrait-container {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 3 / 4;
-  }
-
-  .portrait-img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-
-  .drop-hint {
-    font-size: 0.65rem;
-  }
-</style>

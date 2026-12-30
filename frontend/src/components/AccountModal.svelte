@@ -84,21 +84,21 @@
       </p>
       <input
         type="password"
-        class="input input-bordered w-full"
+        class="input w-full"
         placeholder="Current password"
         autocomplete="current-password"
         bind:value={currentPassword}
       />
       <input
         type="password"
-        class="input input-bordered w-full"
+        class="input w-full"
         placeholder="New password"
         autocomplete="new-password"
         bind:value={newPassword}
       />
       <input
         type="password"
-        class="input input-bordered w-full"
+        class="input w-full"
         placeholder="Repeat new password"
         autocomplete="new-password"
         bind:value={confirmPassword}
@@ -117,11 +117,12 @@
       <h4 class="font-semibold">API token</h4>
       <p class="text-sm text-base-content/70">
         Lets the MCP server and scripts use Novel Codex without your password. Set it as
-        <code>NOVEL_CODEX_API_TOKEN</code>. A new token replaces the old one, and it is shown only once.
+        <code>NOVEL_CODEX_API_TOKEN</code>. A new token replaces the old one, and it is shown only
+        once.
       </p>
       {#if newToken}
         <div class="join w-full">
-          <input class="input input-bordered join-item w-full font-mono text-xs" readonly value={newToken} />
+          <input class="input join-item w-full font-mono text-xs" readonly value={newToken} />
           <button class="btn join-item" onclick={copyToken}>Copy</button>
         </div>
       {/if}

@@ -101,9 +101,9 @@
       <!-- Controls -->
       <div class="flex items-center gap-1">
         <!-- Resequencing controls -->
-        <div class="btn-group btn-group-vertical">
+        <div class="join join-vertical">
           <button
-            class="btn btn-xs btn-ghost btn-square"
+            class="join-item btn btn-xs btn-ghost btn-square"
             disabled={isFirst}
             onclick={() => onMoveUp(chapter.id)}
             title="Move chapter up"
@@ -118,7 +118,7 @@
             </svg>
           </button>
           <button
-            class="btn btn-xs btn-ghost btn-square"
+            class="join-item btn btn-xs btn-ghost btn-square"
             disabled={isLast}
             onclick={() => onMoveDown(chapter.id)}
             title="Move chapter down"

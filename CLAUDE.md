@@ -303,16 +303,21 @@ Anything that we find as a hybrid code/design using Vanilla TypeScript/JavaScrip
 
 ### DaisyUI Color Variables
 
-DaisyUI uses the `oklch()` color space, not `hsl()`. When using theme variables:
+This project is on daisyUI 5. Its theme variables are complete colour values named `--color-*` (`--color-base-100`, `--color-base-200`, `--color-base-300`, `--color-base-content`, `--color-primary`, and so on), so use them as they are. The daisyUI 4 forms (`--b1`, `--b2`, `--p`) and the `oklch(var(--b1))` wrapper no longer exist.
 
 ```css
-/* Correct - uses oklch */
-background: oklch(var(--b1));
-border: 2px solid oklch(var(--b3));
+/* Correct - daisyUI 5 */
+background: var(--color-base-100);
+border: 2px solid var(--color-base-300);
 
-/* Incorrect - can cause transparency issues */
-background: hsl(var(--b1));
+/* Translucent version */
+background: color-mix(in oklab, var(--color-base-100) 60%, transparent);
+
+/* Incorrect - daisyUI 4 syntax, resolves to nothing */
+background: oklch(var(--b1));
 ```
+
+Class names changed too: there is no `form-control`, `label-text`, `input-bordered` or `btn-group`. Put a label above its control with a plain flex column, use `w-full` on inputs, and use `join` with `join-item` for button groups.
 
 ### Escaping Stacking Contexts (Portal Pattern)
 
@@ -341,7 +346,7 @@ Theme variables can sometimes render as transparent. Use an explicit background 
 ```css
 .popover {
   position: fixed !important;
-  background-color: oklch(var(--b2)) !important;
+  background-color: var(--color-base-200) !important;
   z-index: 2147483647 !important;
 }
 
@@ -350,7 +355,7 @@ Theme variables can sometimes render as transparent. Use an explicit background 
   content: "";
   position: absolute;
   inset: 0;
-  background: oklch(var(--b2));
+  background: var(--color-base-200);
   border-radius: 0.75rem;
   z-index: -1;
 }
@@ -367,7 +372,7 @@ Create clean arrows using border tricks with double-layer technique:
   height: 0;
   border-left: 16px solid transparent;
   border-right: 16px solid transparent;
-  border-top: 16px solid oklch(var(--b3)); /* border color */
+  border-top: 16px solid var(--color-base-300); /* border color */
 }
 
 /* Inner triangle - fill color */
@@ -378,7 +383,7 @@ Create clean arrows using border tricks with double-layer technique:
   left: -14px;
   border-left: 14px solid transparent;
   border-right: 14px solid transparent;
-  border-top: 14px solid oklch(var(--b2)); /* background color */
+  border-top: 14px solid var(--color-base-200); /* background color */
 }
 ```
 
@@ -397,7 +402,7 @@ $effect(() => {
 
 ### Key Takeaways
 
-- Use `oklch()` for DaisyUI color variables, not `hsl()`
+- Use the daisyUI 5 `--color-*` variables directly, not the daisyUI 4 `oklch(var(--b1))` form
 - Append floating elements to `document.body` to escape stacking contexts
 - Use `::before` pseudo-elements to guarantee opaque backgrounds
 - CSS triangle borders need double-layer technique (outer border + inner fill)

@@ -151,6 +151,6 @@ DaisyUI themes — users switch via the `ThemeSelector` component in the navbar;
 
 ## Image Uploads
 
-- Book cover and character portrait uploads supported
+- Book and series cover uploads supported
 - Max size: 10MB; allowed formats: JPG, PNG, WebP
-- Cover and portrait images support pan/zoom positioning (stored as `x`, `y`, `zoom` fields)
+- Cover images support pan/zoom positioning (stored as `x`, `y`, `zoom` fields)

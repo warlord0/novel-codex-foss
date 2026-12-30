@@ -255,13 +255,8 @@
       <legend class="text-sm font-semibold mb-2">When does this chapter start?</legend>
 
       {#snippet offsetInputs()}
-        <input
-          type="number"
-          class="input input-sm input-bordered w-20"
-          min="0"
-          bind:value={offsetValue}
-        />
-        <select class="select select-sm select-bordered" bind:value={offsetUnit}>
+        <input type="number" class="input input-sm w-20" min="0" bind:value={offsetValue} />
+        <select class="select select-sm" bind:value={offsetUnit}>
           {#each UNITS as unit (unit.value)}
             <option value={unit.value}>{unit.label}</option>
           {/each}
@@ -271,7 +266,7 @@
       {#snippet referencePicker()}
         <div class="flex items-center gap-2 flex-wrap">
           <select
-            class="select select-sm select-bordered max-w-40"
+            class="select select-sm max-w-40"
             bind:value={targetBookId}
             onchange={handleBookChange}
           >
@@ -279,10 +274,7 @@
               <option value={book.id}>{book.title}</option>
             {/each}
           </select>
-          <select
-            class="select select-sm select-bordered flex-1 min-w-40"
-            bind:value={targetChapterId}
-          >
+          <select class="select select-sm flex-1 min-w-40" bind:value={targetChapterId}>
             <option value={null} disabled>Pick a chapter…</option>
             {#each targetChapters.filter((c) => c.id !== chapterId) as chapter (chapter.id)}
               <option value={chapter.id}>Ch {chapter.sequence} — {chapter.title}</option>
@@ -367,11 +359,7 @@
           <p class="text-base-content/60">Pin this chapter to a specific day number.</p>
           <div class="flex items-center gap-2 flex-wrap">
             <span>On day</span>
-            <input
-              type="number"
-              class="input input-sm input-bordered w-24"
-              bind:value={dayNumber}
-            />
+            <input type="number" class="input input-sm w-24" bind:value={dayNumber} />
             <span class="text-base-content/50">(epoch — day 0 is the series anchor)</span>
           </div>
         {/if}
@@ -384,12 +372,12 @@
       <div class="flex items-center gap-2 text-sm">
         <input
           type="number"
-          class="input input-sm input-bordered w-20"
+          class="input input-sm w-20"
           min="0"
           placeholder="—"
           bind:value={durationValue}
         />
-        <select class="select select-sm select-bordered" bind:value={durationUnit}>
+        <select class="select select-sm" bind:value={durationUnit}>
           {#each UNITS as unit (unit.value)}
             <option value={unit.value}>{unit.label}</option>
           {/each}
@@ -401,7 +389,7 @@
     <label class="block mb-4">
       <span class="text-sm font-semibold">Notes (optional)</span>
       <textarea
-        class="textarea textarea-bordered textarea-sm w-full mt-1"
+        class="textarea textarea-sm w-full mt-1"
         rows="2"
         placeholder="e.g. training montage — must be long enough to be credible"
         bind:value={notes}

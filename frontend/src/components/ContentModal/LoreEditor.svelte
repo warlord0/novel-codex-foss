@@ -18,6 +18,7 @@
   import ContentModal from "../ContentModal.svelte";
   import SearchHighlightNav from "./SearchHighlightNav.svelte";
   import BookLoader from "../BookLoader.svelte";
+  import { countWords } from "../../utils/formatting.ts";
 
   // Pilot migration off ContentModal.svelte: this is the first content type
   // (chapter/character/lore) to own its whole dialog rather than being one
@@ -222,12 +223,13 @@
 
   function initializeEditor(container: HTMLDivElement) {
     try {
+      wordCount = countWords(loreContent);
       editorView = createMarkdownEditor({
         parent: container,
         doc: loreContent,
         wikilinkTargets: wikilinkTargets ?? undefined,
         onChange: (content) => {
-          wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
+          wordCount = countWords(content);
           autosave.markDirty();
 
           // Extract markdown H1 heading as the title if still "New Lore Document"
@@ -416,7 +418,7 @@
                 type="text"
                 bind:value={loreTitle}
                 oninput={autosave.markDirty}
-                class="input input-sm input-ghost flex-1 min-w-0 font-semibold text-lg px-2 focus:input-bordered"
+                class="input input-sm input-ghost flex-1 min-w-0 font-semibold text-lg px-2"
                 placeholder="Lore document title"
                 disabled={loading || saving}
               />
@@ -489,7 +491,7 @@
               id="lore-folder"
               bind:value={selectedLoreFolderId}
               onchange={autosave.markDirty}
-              class="select select-sm select-bordered flex-1 max-w-xs"
+              class="select select-sm flex-1 max-w-xs"
               disabled={loading || saving}
             >
               {#each folderOptions as option (option.id)}

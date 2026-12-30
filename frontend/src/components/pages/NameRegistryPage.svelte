@@ -101,8 +101,8 @@
     <h1 class="text-2xl font-bold flex-1">
       Name Registry{project ? ` — ${project.title}` : ""}
     </h1>
-    <label class="label cursor-pointer gap-2">
-      <span class="label-text">Show ignored</span>
+    <label class="flex cursor-pointer items-center gap-2">
+      <span>Show ignored</span>
       <input type="checkbox" class="toggle toggle-sm" bind:checked={showIgnored} />
     </label>
   </div>

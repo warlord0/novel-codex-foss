@@ -127,10 +127,6 @@ type Character {
   description: String
   skipInCharacterFinder: Boolean!
   isFavourite: Boolean!
-  portraitImage: String
-  portraitX: Float!
-  portraitY: Float!
-  portraitZoom: Float!
   americanSpellingsCount: Int
   createdAt: DateTime!
   updatedAt: DateTime!
@@ -804,16 +800,8 @@ input SeriesUpdateInput {
 
 # Character mutations (Phase 7, bite 2 -- see
 # archive/graphql-poc-proposal.md "Phase 7: Character"). REST's
-# create_character (routes/characters.py) accepts isFavourite/portraitX/Y/
-# Zoom in its request schema but silently ignores all four in the route
-# body (only name/aliases/description/skipInCharacterFinder are ever
-# assigned to the new row) -- matched exactly by leaving them out of
-# CharacterCreateInput entirely, rather than exposing fields whose values
-# REST would discard anyway. update_character always overwrites name/
-# aliases/description/skipInCharacterFinder/isFavourite (even to null/
-# false) but only applies portraitX/Y/Zoom when explicitly provided --
-# checked the actual route body field-by-field before writing this, same
-# discipline as Book's mutations.
+# createCharacter takes only name/aliases/description/skipInCharacterFinder;
+# updateCharacter always overwrites those and isFavourite (even to null/false).
 
 input CharacterCreateInput {
   projectId: ID!
@@ -829,9 +817,6 @@ input CharacterUpdateInput {
   description: String
   skipInCharacterFinder: Boolean = false
   isFavourite: Boolean = false
-  portraitX: Float
-  portraitY: Float
-  portraitZoom: Float
 }
 
 # Act mutations. REST's update_act (routes/acts.py) is a uniform partial

@@ -155,7 +155,7 @@
         type="text"
         bind:value={searchQuery}
         placeholder="Search characters..."
-        class="input input-bordered input-sm flex-1"
+        class="input input-sm flex-1"
         disabled={loading || saving}
       />
       <button
@@ -226,7 +226,7 @@
                       <select
                         value={role}
                         onchange={(e) => updateRole(character.id, e.currentTarget.value)}
-                        class="select select-sm select-bordered w-full max-w-xs"
+                        class="select select-sm w-full max-w-xs"
                         disabled={saving}
                       >
                         <option value="protagonist">Protagonist</option>

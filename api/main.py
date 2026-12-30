@@ -13,7 +13,7 @@ from ariadne.asgi.handlers import GraphQLHTTPHandler
 from database import SessionLocal, create_fts_tables, create_vec_tables
 from dotenv import load_dotenv
 from fastapi import APIRouter, FastAPI, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 # Aliased: "series" already names the routes.series router module import
@@ -40,8 +40,6 @@ from graphql_app.resolvers import series as graphql_series
 from graphql_app.timing import (
     get_db_query_count,
     get_db_time,
-    get_query_count,
-    reset_query_count,
     start_request_timing,
 )
 from routes import auth as auth_routes
@@ -53,7 +51,6 @@ from routes import (
     characters,
     exports,
     lore_documents,
-    lore_folders,
     search,
     series,
 )
@@ -161,7 +158,7 @@ to receive a session cookie, or send an API token as `Authorization: Bearer <tok
 (create one with `POST /api/v1/auth/api-token`). Every endpoint except the login and
 status routes requires one of the two.
 """,
-    version="0.1.1",
+    version="0.2.0",
     contact={
         "name": "Novel Codex",
         "url": "https://github.com/warlord0/novel-codex-foss",
@@ -317,7 +314,6 @@ api_v1_router.include_router(chapters.router)
 api_v1_router.include_router(characters.router)
 api_v1_router.include_router(series.router)
 api_v1_router.include_router(character_finder.router)
-api_v1_router.include_router(lore_folders.router)
 api_v1_router.include_router(lore_documents.router)
 api_v1_router.include_router(search.router)
 api_v1_router.include_router(exports.router)
@@ -373,23 +369,12 @@ app.mount(
     ),
 )
 
-if IS_DEV:
-    # Benchmark support only (see the proposal doc's "Benchmarking plan") --
-    # a REST scalar baseline with no DB involved, and a query-count readout
-    # for api/scripts/graphql_benchmark.py to compare against GraphQL. Not
-    # used by the frontend/MCP, so this stays dev-only.
-    @app.get("/ping")
-    def rest_ping() -> str:
-        return "pong"
 
-    @app.post("/debug/query-count/reset")
-    def reset_query_count_endpoint() -> dict[str, str]:
-        reset_query_count()
-        return {"status": "reset"}
-
-    @app.get("/debug/query-count")
-    def get_query_count_endpoint() -> dict[str, int]:
-        return {"count": get_query_count()}
+# A mount only matches "/graphql/..."; without this, "/graphql" falls through to
+# the static frontend mount below, which answers POST with 405. 307 keeps the method.
+@app.api_route("/graphql", methods=["GET", "POST"], include_in_schema=False)
+def graphql_trailing_slash() -> RedirectResponse:
+    return RedirectResponse("/graphql/", status_code=307)
 
 
 # Production image: the built frontend sits beside this file. Mounted last so the

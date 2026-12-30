@@ -415,7 +415,7 @@
         <input
           type="text"
           placeholder="Search name/series..."
-          class="input input-bordered input-sm w-full lg:w-64 pl-10 pr-10"
+          class="input input-sm w-full lg:w-64 pl-10 pr-10"
           bind:value={searchTerm}
         />
         {#if searchTerm}
@@ -529,9 +529,9 @@
       </div>
 
       <!-- View Toggle -->
-      <div class="btn-group">
+      <div class="join">
         <button
-          class={["btn btn-sm", { "btn-active": viewMode === "grid" }]}
+          class={["join-item btn btn-sm", { "btn-active": viewMode === "grid" }]}
           onclick={() => handleViewModeSelect("grid")}
           title="Grid view"
         >
@@ -545,7 +545,7 @@
           >
         </button>
         <button
-          class={["btn btn-sm", { "btn-active": viewMode === "list" }]}
+          class={["join-item btn btn-sm", { "btn-active": viewMode === "list" }]}
           onclick={() => handleViewModeSelect("list")}
           title="List view"
         >
@@ -564,7 +564,10 @@
     <!-- Right Controls -->
     <div class="flex flex-wrap items-center gap-2">
       <div class="divider divider-horizontal hidden lg:flex my-0 mx-2"></div>
-      <button class="btn btn-sm btn-secondary gap-2" onclick={() => (isPublishExportModalOpen = true)}>
+      <button
+        class="btn btn-sm btn-secondary gap-2"
+        onclick={() => (isPublishExportModalOpen = true)}
+      >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
           ><path
             stroke-linecap="round"

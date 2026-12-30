@@ -195,3 +195,11 @@ def test_expired_and_tampered_sessions_are_rejected(db_session, monkeypatch):
     assert not auth.session_is_valid(owner, f"{int(expiry) + 1}.{signature}")  # nosec
     monkeypatch.setattr(auth.time, "time", lambda: int(expiry) + 1)
     assert not auth.session_is_valid(owner, cookie)  # nosec
+
+
+def test_graphql_without_trailing_slash_redirects_keeping_the_method(client):
+    # In the production image the static frontend mount sits at "/", so without
+    # an explicit route "/graphql" fell through to it and POST got a 405.
+    response = client.post("/graphql", json={"query": "{__typename}"}, follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "/graphql/"
