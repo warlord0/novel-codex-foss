@@ -50,7 +50,6 @@ def test_character_single(client, sample_character):
           character(id: $id) {
             id name aliases description projectId
             skipInCharacterFinder isFavourite
-            portraitX portraitY portraitZoom
             createdAt updatedAt
           }
         }
@@ -65,9 +64,6 @@ def test_character_single(client, sample_character):
     assert data["description"] == "A test character"
     assert data["skipInCharacterFinder"] is False
     assert data["isFavourite"] is False
-    assert data["portraitX"] == 50.0
-    assert data["portraitY"] == 20.0
-    assert data["portraitZoom"] == 1.0
 
 
 def test_character_not_found(client):
@@ -293,7 +289,7 @@ def test_create_character(client, sample_project):
         mutation($input: CharacterCreateInput!) {
           createCharacter(input: $input) {
             id name aliases description skipInCharacterFinder
-            isFavourite portraitX portraitY portraitZoom
+            isFavourite
           }
         }
         """,
@@ -312,14 +308,8 @@ def test_create_character(client, sample_project):
     assert data["aliases"] == "NC"
     assert data["description"] == "A brand new character"
     assert data["skipInCharacterFinder"] is False
-    # isFavourite/portraitX/Y/Zoom aren't exposed on CharacterCreateInput
-    # at all -- REST's create_character silently ignores them even though
-    # its request schema allows them, matched here by omission rather than
-    # accept-and-discard. Model defaults apply.
+    # isFavourite isn't exposed on CharacterCreateInput; the model default applies.
     assert data["isFavourite"] is False
-    assert data["portraitX"] == 50.0
-    assert data["portraitY"] == 20.0
-    assert data["portraitZoom"] == 1.0
 
 
 def test_update_character_always_overwrites_core_fields(client, db_session, sample_project):
@@ -375,27 +365,6 @@ def test_update_character_bumps_updated_at(client, db_session, sample_project):
     assert "errors" not in result
     db_session.refresh(existing)
     assert existing.updated_at > before
-
-
-def test_update_character_portrait_skip_if_none(client, db_session, sample_project):
-    existing = Character(project_id=sample_project.id, name="Portrait Test", portrait_x=10.0)
-    db_session.add(existing)
-    db_session.commit()
-    db_session.refresh(existing)
-
-    result = _graphql(
-        client,
-        """
-        mutation($id: ID!, $input: CharacterUpdateInput!) {
-          updateCharacter(id: $id, input: $input) { portraitX portraitY }
-        }
-        """,
-        {"id": existing.id, "input": {"name": "Portrait Test", "portraitY": 30.0}},
-    )
-    assert "errors" not in result
-    data = result["data"]["updateCharacter"]
-    assert data["portraitX"] == 10.0  # untouched -- omitted from input
-    assert data["portraitY"] == 30.0  # explicitly provided
 
 
 def test_update_character_not_found(client):

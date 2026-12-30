@@ -354,7 +354,7 @@
           <input
             type="text"
             placeholder={contentSearchMode ? "Search chapter content..." : "Filter chapters..."}
-            class="input input-sm input-bordered pl-10 pr-8 w-full sm:w-64"
+            class="input input-sm pl-10 pr-8 w-full sm:w-64"
             value={searchTerm}
             oninput={handleSearchInput}
           />
@@ -377,9 +377,9 @@
         </div>
 
         <!-- Search mode toggle -->
-        <div class="btn-group shrink-0">
+        <div class="join shrink-0">
           <button
-            class={["btn btn-xs", { "btn-active": !contentSearchMode }]}
+            class={["join-item btn btn-xs", { "btn-active": !contentSearchMode }]}
             onclick={() => {
               if (contentSearchMode) onToggleContentSearch();
             }}
@@ -388,7 +388,7 @@
             Title
           </button>
           <button
-            class={["btn btn-xs", { "btn-active": contentSearchMode }]}
+            class={["join-item btn btn-xs", { "btn-active": contentSearchMode }]}
             onclick={() => {
               if (!contentSearchMode) onToggleContentSearch();
             }}

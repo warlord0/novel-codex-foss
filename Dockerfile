@@ -31,7 +31,7 @@ RUN pip install --no-cache-dir uv \
 
 COPY --chown=webapp:webapp api/ .
 COPY --from=frontend --chown=webapp:webapp /app/dist ./static
-# Portraits are saved to uploads/ relative to the app; keep them in the data volume.
+# Cover images are saved to uploads/ relative to the app; keep them in the data volume.
 RUN rm -rf uploads && ln -s /data/uploads uploads
 COPY docker/entrypoint.sh /entrypoint.sh
 

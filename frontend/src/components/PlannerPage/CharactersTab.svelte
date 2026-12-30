@@ -9,14 +9,12 @@
     searchQuery,
     roleFilter,
     viewMode,
-    showPortraits,
     showAllCharacters,
     inBookCharacterIds,
     onUpdateSearchQuery,
     onClearSearch,
     onUpdateRoleFilter,
     onUpdateViewMode,
-    onToggleShowPortraits,
     onToggleShowAllCharacters,
     onAddCharacter,
     onViewCharacter,
@@ -30,14 +28,12 @@
     searchQuery: string;
     roleFilter: string;
     viewMode: "grid" | "list";
-    showPortraits: boolean;
     showAllCharacters: boolean;
     inBookCharacterIds: Set<number>;
     onUpdateSearchQuery: (data: { value: string }) => void;
     onClearSearch: () => void;
     onUpdateRoleFilter: (data: { value: string }) => void;
     onUpdateViewMode: (data: { mode: "grid" | "list" }) => void;
-    onToggleShowPortraits: () => void;
     onToggleShowAllCharacters: () => void;
     onAddCharacter: () => void;
     onViewCharacter: (data: { characterId: number }) => void;
@@ -63,7 +59,7 @@
 
   function onAreaDragEnter(e: DragEvent) {
     if (!e.dataTransfer) return;
-    // Only activate for text/markdown files — images stay for portrait drops on cards
+    // Only activate for text/markdown files
     if (!hasTextFiles(e.dataTransfer)) return;
     e.preventDefault();
     dropCounter++;
@@ -146,9 +142,9 @@
         </button>
 
         <!-- View Mode Toggle -->
-        <div class="btn-group shrink-0">
+        <div class="join shrink-0">
           <button
-            class={["btn btn-sm", { "btn-active": viewMode === "grid" }]}
+            class={["join-item btn btn-sm", { "btn-active": viewMode === "grid" }]}
             onclick={() => onUpdateViewMode({ mode: "grid" })}
             title="Grid view"
           >
@@ -162,7 +158,7 @@
             </svg>
           </button>
           <button
-            class={["btn btn-sm", { "btn-active": viewMode === "list" }]}
+            class={["join-item btn btn-sm", { "btn-active": viewMode === "list" }]}
             onclick={() => onUpdateViewMode({ mode: "list" })}
             title="List view"
           >
@@ -177,20 +173,9 @@
           </button>
         </div>
 
-        <!-- Show/hide portraits -->
-        <label class="label cursor-pointer gap-1.5 shrink-0">
-          <span class="label-text text-sm">Portraits</span>
-          <input
-            type="checkbox"
-            class="toggle toggle-sm"
-            checked={showPortraits}
-            onchange={onToggleShowPortraits}
-          />
-        </label>
-
         <!-- Show all project characters, not just those in this book -->
-        <label class="label cursor-pointer gap-1.5 shrink-0">
-          <span class="label-text text-sm">All characters</span>
+        <label class="flex cursor-pointer items-center gap-1.5 shrink-0">
+          <span class="text-sm">All characters</span>
           <input
             type="checkbox"
             class="toggle toggle-sm"
@@ -235,7 +220,7 @@
           <input
             type="text"
             placeholder="Search characters..."
-            class="input input-sm input-bordered pl-10 pr-8 w-full sm:w-64"
+            class="input input-sm pl-10 pr-8 w-full sm:w-64"
             value={searchQuery}
             oninput={handleSearchInput}
           />
@@ -259,7 +244,7 @@
 
         <!-- Role Filter -->
         <select
-          class="select select-sm select-bordered shrink-0 w-32"
+          class="select select-sm shrink-0 w-32"
           value={roleFilter}
           onchange={handleRoleFilterChange}
         >
@@ -307,7 +292,6 @@
             {character}
             role={character.role || "character"}
             isFavourite={character.is_favourite || false}
-            {showPortraits}
             isInBook={inBookCharacterIds.has(character.id)}
             {showAllCharacters}
             onView={(id) => onViewCharacter({ characterId: id })}

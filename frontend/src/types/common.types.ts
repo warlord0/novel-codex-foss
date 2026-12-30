@@ -18,7 +18,6 @@ export interface Config {
     PROJECTS_SORT_BY: string;
     PROJECTS_GROUP_BY: string;
     PROJECTS_COLLAPSED_ITEMS: string;
-    CHARACTERS_SHOW_PORTRAITS: string;
     LORE_FOLDER_PREFIX: string;
   };
   VIEW_MODES: {

@@ -467,6 +467,15 @@
   }
 }
 
+/* Choosing a theme sweeps the new one out in a circle from the theme button
+   (ThemeSelector.svelte). The browser's default cross-fade is switched off so the
+   circle is all you see. Only set for the length of the transition. */
+html.theme-sweep::view-transition-old(root),
+html.theme-sweep::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 /* Prevent FOUC: body is hidden via inline style in index.html,
    revealed here once this stylesheet (with all DaisyUI/Tailwind classes) is loaded */
 body {

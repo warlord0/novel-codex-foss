@@ -153,13 +153,6 @@ def test_character_description_exceeds_max_length_rejected():
         schemas.CharacterCreate(name="Alice", project_id=1, description=too_long)
 
 
-def test_character_portrait_position_defaults():
-    schema = schemas.CharacterCreate(name="Bob", project_id=1)
-    assert schema.portrait_x == 50.0
-    assert schema.portrait_y == 20.0
-    assert schema.portrait_zoom == 1.0
-
-
 def test_character_boolean_defaults_false():
     schema = schemas.CharacterCreate(name="Carol", project_id=1)
     assert schema.skip_in_character_finder is False

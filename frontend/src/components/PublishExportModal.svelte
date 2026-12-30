@@ -183,7 +183,7 @@
 
     <label class="flex flex-col gap-1">
       <span class="text-sm">Output folder</span>
-      <input type="text" class="input input-bordered w-full" value={outputDir} readonly />
+      <input type="text" class="input w-full" value={outputDir} readonly />
       <span class="text-xs text-base-content/60">
         Set on the server by <code>PUBLISH_DIR</code>.
       </span>

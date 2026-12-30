@@ -54,7 +54,7 @@ Set them in the shell or in a `.env` file next to `compose.yml`; `.env.example` 
 Everything you create is stored in the `data` Docker volume, mounted at `/data` in the container:
 
 - `novel_codex.db`, the SQLite database
-- `uploads/`, uploaded images such as portraits
+- `uploads/`, uploaded images such as book covers
 - `backups/`, snapshots made by the backup endpoint
 
 The volume survives `docker compose down`, rebuilds and updates. Only `docker compose down -v` deletes it.

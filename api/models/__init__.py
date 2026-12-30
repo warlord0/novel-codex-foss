@@ -203,10 +203,6 @@ class Character(Base):
     description: Mapped[str | None] = mapped_column(Text)
     skip_in_character_finder: Mapped[bool] = mapped_column(Boolean, default=False)
     is_favourite: Mapped[bool] = mapped_column(Boolean, default=False)
-    portrait_image: Mapped[str | None] = mapped_column(String, nullable=True)
-    portrait_x: Mapped[float] = mapped_column(Float, default=50.0)
-    portrait_y: Mapped[float] = mapped_column(Float, default=20.0)
-    portrait_zoom: Mapped[float] = mapped_column(Float, default=1.0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, onupdate=_utcnow)
 

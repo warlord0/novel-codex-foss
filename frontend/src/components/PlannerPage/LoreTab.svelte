@@ -276,7 +276,7 @@
             <input
               type="text"
               placeholder="Search lore..."
-              class="input input-sm input-bordered pl-10 pr-8 w-full sm:w-64"
+              class="input input-sm pl-10 pr-8 w-full sm:w-64"
               value={loreSearchQuery}
               oninput={handleSearchInput}
             />
@@ -298,8 +298,8 @@
             {/if}
           </div>
 
-          <label class="label cursor-pointer gap-2 shrink-0">
-            <span class="label-text text-sm whitespace-nowrap">Show archived</span>
+          <label class="flex cursor-pointer items-center gap-2 shrink-0">
+            <span class="text-sm whitespace-nowrap">Show archived</span>
             <input
               type="checkbox"
               class="toggle toggle-sm"

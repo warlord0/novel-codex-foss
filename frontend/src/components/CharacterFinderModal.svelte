@@ -342,7 +342,7 @@
               </p>
               <input
                 type="text"
-                class="input input-bordered input-sm w-full mb-3"
+                class="input input-sm w-full mb-3"
                 placeholder="Search characters..."
                 bind:value={manualSearchQuery}
               />

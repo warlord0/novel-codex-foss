@@ -232,15 +232,15 @@
         {:else}
           <!-- Compare Mode Toggle -->
           <div class="p-4 border-b border-base-300 flex items-center justify-between">
-            <div class="btn-group">
+            <div class="join">
               <button
-                class={["btn btn-sm", { "btn-active": compareWith === "current" }]}
+                class={["join-item btn btn-sm", { "btn-active": compareWith === "current" }]}
                 onclick={() => setCompareMode("current")}
               >
                 Compare with Current
               </button>
               <button
-                class={["btn btn-sm", { "btn-active": compareWith === "previous" }]}
+                class={["join-item btn btn-sm", { "btn-active": compareWith === "previous" }]}
                 onclick={() => setCompareMode("previous")}
                 disabled={historyRecords.findIndex((h) => h.id === selectedVersion!.id) >=
                   historyRecords.length - 1}

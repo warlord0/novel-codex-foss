@@ -1,13 +1,6 @@
 <script lang="ts">
   import type { EditorView } from "@codemirror/view";
-  import {
-    getCharacter,
-    updateCharacter,
-    createCharacter,
-    uploadCharacterPortrait,
-    deleteCharacterPortrait,
-  } from "../../js/api/characters.ts";
-  import CONFIG from "../../js/config.ts";
+  import { getCharacter, updateCharacter, createCharacter } from "../../js/api/characters.ts";
   import { booksAPI } from "../../js/api/index.ts";
   import { getProject } from "../../js/api/projects.ts";
   import { getWikilinkTargets } from "../../js/api/wikilinks.ts";
@@ -27,6 +20,7 @@
   import ContentModal from "../ContentModal.svelte";
   import SearchHighlightNav from "./SearchHighlightNav.svelte";
   import BookLoader from "../BookLoader.svelte";
+  import { countWords } from "../../utils/formatting.ts";
 
   // Second content type to own its whole dialog (see LoreEditor.svelte) --
   // uses the shared autosave composable from day one instead of duplicating
@@ -62,103 +56,8 @@
   let characterDescription = $state("");
   let skipInCharacterFinder = $state(false);
   let isFavourite = $state(false);
-  let characterPortraitImage = $state<string | null>(null);
-  let characterPortraitX = $state(50);
-  let characterPortraitY = $state(20);
-  let characterPortraitZoom = $state(1.0);
   let characterBookAppearances = $state<CharacterBookAppearance[]>([]);
   let characterFirstAppearance = $state<CharacterFirstAppearance | null>(null);
-  let portraitUploading = $state(false);
-  let portraitPreviewEl = $state<HTMLDivElement>();
-  let previewDragCounter = $state(0);
-
-  let panDragging = $state(false);
-  let panStartX = $state(0);
-  let panStartY = $state(0);
-  let panOriginX = $state(50);
-  let panOriginY = $state(20);
-
-  const previewDragOver = $derived(previewDragCounter > 0);
-
-  const portraitUrl = $derived(
-    characterPortraitImage
-      ? `${CONFIG.API_BASE_URL.replace("/api/v1", "")}/${characterPortraitImage}`
-      : null
-  );
-
-  function onPanMouseDown(e: MouseEvent) {
-    if (!portraitUrl) return;
-    panDragging = true;
-    panStartX = e.clientX;
-    panStartY = e.clientY;
-    panOriginX = characterPortraitX;
-    panOriginY = characterPortraitY;
-    e.preventDefault();
-  }
-
-  function onPanMouseMove(e: MouseEvent) {
-    if (!panDragging || !portraitPreviewEl) return;
-    const rect = portraitPreviewEl.getBoundingClientRect();
-    const dx = e.clientX - panStartX;
-    const dy = e.clientY - panStartY;
-    // Dragging right pans left (we pull the image right, revealing left side)
-    characterPortraitX = Math.max(0, Math.min(100, panOriginX - (dx / rect.width) * 100));
-    characterPortraitY = Math.max(0, Math.min(100, panOriginY - (dy / rect.height) * 100));
-  }
-
-  function onPanMouseUp() {
-    panDragging = false;
-  }
-
-  function onPreviewDragEnter(e: DragEvent) {
-    if (!e.dataTransfer?.types.includes("Files")) return;
-    e.preventDefault();
-    previewDragCounter++;
-  }
-
-  function onPreviewDragOver(e: DragEvent) {
-    if (!e.dataTransfer?.types.includes("Files")) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "copy";
-  }
-
-  function onPreviewDragLeave() {
-    previewDragCounter = Math.max(0, previewDragCounter - 1);
-  }
-
-  async function onPreviewDrop(e: DragEvent) {
-    e.preventDefault();
-    previewDragCounter = 0;
-    if (!itemId) return;
-    const file = e.dataTransfer?.files?.[0];
-    if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) return;
-
-    portraitUploading = true;
-    try {
-      const result = await uploadCharacterPortrait(itemId, file);
-      characterPortraitImage = result.portrait_image;
-      showNotification("Portrait uploaded", "success");
-    } catch {
-      showNotification("Failed to upload portrait", "error");
-    } finally {
-      portraitUploading = false;
-    }
-  }
-
-  async function handlePortraitDelete() {
-    if (!itemId || !characterPortraitImage) return;
-
-    portraitUploading = true;
-    try {
-      await deleteCharacterPortrait(itemId);
-      characterPortraitImage = null;
-      showNotification("Portrait removed", "success");
-    } catch {
-      showNotification("Failed to remove portrait", "error");
-    } finally {
-      portraitUploading = false;
-    }
-  }
 
   let editorView: EditorView | null = null;
 
@@ -288,10 +187,6 @@
       characterDescription = character.description || "";
       skipInCharacterFinder = character.skip_in_character_finder || false;
       isFavourite = character.is_favourite || false;
-      characterPortraitImage = character.portrait_image || null;
-      characterPortraitX = character.portrait_x ?? 50;
-      characterPortraitY = character.portrait_y ?? 20;
-      characterPortraitZoom = character.portrait_zoom ?? 1.0;
       characterBookAppearances = character.book_appearances ?? [];
       characterFirstAppearance = character.first_appearance ?? null;
       void loadProjectBreadcrumb(character.project_id);
@@ -347,12 +242,13 @@
 
   function initializeEditor(container: HTMLDivElement) {
     try {
+      wordCount = countWords(characterDescription);
       editorView = createMarkdownEditor({
         parent: container,
         doc: characterDescription,
         wikilinkTargets: wikilinkTargets ?? undefined,
         onChange: (content) => {
-          wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
+          wordCount = countWords(content);
           autosave.markDirty();
         },
       });
@@ -398,9 +294,6 @@
       skip_in_character_finder: skipInCharacterFinder,
       is_favourite: isFavourite,
       project_id: projectId!,
-      portrait_x: characterPortraitX,
-      portrait_y: characterPortraitY,
-      portrait_zoom: characterPortraitZoom,
     };
 
     if (itemId) {
@@ -419,12 +312,7 @@
   }
 </script>
 
-<svelte:window
-  onkeydown={chrome.handleKeydown}
-  onmousemove={onPanMouseMove}
-  onmouseup={onPanMouseUp}
-  onbeforeunload={autosave.handleBeforeUnload}
-/>
+<svelte:window onkeydown={chrome.handleKeydown} onbeforeunload={autosave.handleBeforeUnload} />
 
 <!-- Modal -->
 <dialog class="modal modal-open" style="padding: 0;">
@@ -604,7 +492,7 @@
                 type="text"
                 bind:value={characterName}
                 oninput={autosave.markDirty}
-                class="input input-sm input-ghost flex-1 min-w-0 font-semibold text-lg px-2 focus:input-bordered"
+                class="input input-sm input-ghost flex-1 min-w-0 font-semibold text-lg px-2"
                 placeholder="Character name"
                 disabled={loading || saving}
               />
@@ -670,191 +558,43 @@
             </div>
           </div>
 
-          <!-- Character metadata + portrait side by side -->
-          <div class="flex gap-4 items-start">
-            <!-- Fields -->
-            <div class="flex flex-col gap-2 flex-1 min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <label for="character-aliases" class="text-sm font-medium">Aliases:</label>
+          <!-- Character metadata -->
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <label for="character-aliases" class="text-sm font-medium">Aliases:</label>
+              <input
+                id="character-aliases"
+                type="text"
+                bind:value={characterAliases}
+                oninput={autosave.markDirty}
+                class="input input-sm flex-1 min-w-0"
+                placeholder="Other names (optional)"
+                disabled={loading || saving}
+              />
+            </div>
+            <div class="flex flex-wrap gap-4">
+              <label class="flex cursor-pointer items-center gap-2">
                 <input
-                  id="character-aliases"
-                  type="text"
-                  bind:value={characterAliases}
-                  oninput={autosave.markDirty}
-                  class="input input-sm input-bordered flex-1 min-w-0"
-                  placeholder="Other names (optional)"
+                  type="checkbox"
+                  bind:checked={isFavourite}
+                  onchange={autosave.markDirty}
+                  class="checkbox checkbox-sm"
                   disabled={loading || saving}
                 />
-              </div>
-              <div class="flex flex-wrap gap-4">
-                <label class="label cursor-pointer gap-2">
-                  <input
-                    type="checkbox"
-                    bind:checked={isFavourite}
-                    onchange={autosave.markDirty}
-                    class="checkbox checkbox-sm"
-                    disabled={loading || saving}
-                  />
-                  <span class="label-text">Favourite</span>
-                </label>
-                <label class="label cursor-pointer gap-2">
-                  <input
-                    type="checkbox"
-                    bind:checked={skipInCharacterFinder}
-                    onchange={autosave.markDirty}
-                    class="checkbox checkbox-sm"
-                    disabled={loading || saving}
-                  />
-                  <span class="label-text">Hide from Finder</span>
-                </label>
-              </div>
+                <span>Favourite</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  bind:checked={skipInCharacterFinder}
+                  onchange={autosave.markDirty}
+                  class="checkbox checkbox-sm"
+                  disabled={loading || saving}
+                />
+                <span>Hide from Finder</span>
+              </label>
             </div>
-
-            <!-- Portrait image — stacked layout -->
-            <div class="portrait-section">
-              <!-- Preview: pan by dragging, drop to upload/replace -->
-              <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-              <div
-                bind:this={portraitPreviewEl}
-                class={[
-                  "portrait-preview rounded-sm border overflow-hidden bg-base-200 relative",
-                  {
-                    "border-base-300": !previewDragOver,
-                    "border-primary": previewDragOver,
-                    "ring-2": previewDragOver,
-                    "ring-primary": previewDragOver,
-                    "cursor-grab": !!portraitUrl && !panDragging && !previewDragOver,
-                    "cursor-grabbing": panDragging,
-                    "cursor-copy": previewDragOver,
-                  },
-                ]}
-                onmousedown={onPanMouseDown}
-                ondragenter={onPreviewDragEnter}
-                ondragover={onPreviewDragOver}
-                ondragleave={onPreviewDragLeave}
-                ondrop={onPreviewDrop}
-                role="img"
-                aria-label="Character portrait"
-              >
-                {#if portraitUrl}
-                  <img
-                    src={portraitUrl}
-                    alt="Portrait preview"
-                    class="portrait-preview-img"
-                    style="object-position: {characterPortraitX}% {characterPortraitY}%; transform: scale({characterPortraitZoom}); transform-origin: {characterPortraitX}% {characterPortraitY}%;"
-                    draggable="false"
-                  />
-                {:else}
-                  <!-- Empty drop zone -->
-                  <div
-                    class="w-full h-full flex flex-col items-center justify-center gap-2 text-base-content/40 select-none p-3"
-                  >
-                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.5"
-                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                      />
-                    </svg>
-                    <span class="text-xs text-center leading-tight"
-                      >Drop image<br />to set portrait</span
-                    >
-                  </div>
-                {/if}
-
-                <!-- Remove button — top-right corner -->
-                {#if characterPortraitImage && !portraitUploading}
-                  <button
-                    class="absolute top-1 right-1 btn btn-circle btn-xs bg-base-100/80 hover:bg-error hover:text-error-content border-0 shadow-sm"
-                    onclick={(e) => {
-                      e.stopPropagation();
-                      handlePortraitDelete();
-                    }}
-                    title="Remove portrait"
-                  >
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2.5"
-                        d="M6 18L18 6M6 6l12 12"
-                      />
-                    </svg>
-                  </button>
-                {/if}
-
-                <!-- Drop overlay -->
-                {#if previewDragOver}
-                  <div
-                    class="absolute inset-0 bg-primary/20 flex items-center justify-center pointer-events-none"
-                  >
-                    <span
-                      class="text-xs font-medium text-primary bg-base-100/90 rounded-sm px-2 py-1"
-                    >
-                      {characterPortraitImage ? "Drop to replace" : "Drop to set portrait"}
-                    </span>
-                  </div>
-                {/if}
-
-                <!-- Upload spinner -->
-                {#if portraitUploading}
-                  <div class="absolute inset-0 bg-base-100/60 flex items-center justify-center">
-                    <BookLoader size={40} />
-                  </div>
-                {/if}
-
-                <!-- Hint strip at bottom -->
-                {#if portraitUrl && !previewDragOver && !panDragging}
-                  <div
-                    class="absolute bottom-0 left-0 right-0 flex justify-center pb-1 pointer-events-none"
-                  >
-                    <span class="text-[9px] text-white/60 bg-black/25 rounded-sm px-1.5 py-0.5"
-                      >drag to reposition</span
-                    >
-                  </div>
-                {/if}
-              </div>
-
-              <!-- Zoom slider (only when portrait exists) -->
-              {#if characterPortraitImage}
-                <div class="flex items-center gap-2 text-xs text-base-content/60 mt-2">
-                  <svg
-                    class="w-3.5 h-3.5 shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"
-                    />
-                  </svg>
-                  <input
-                    type="range"
-                    min="1"
-                    max="3"
-                    step="0.05"
-                    bind:value={characterPortraitZoom}
-                    class="range range-xs flex-1"
-                  />
-                  <span class="tabular-nums w-8 text-right"
-                    >{characterPortraitZoom.toFixed(1)}×</span
-                  >
-                </div>
-              {/if}
-
-              {#if !itemId}
-                <p class="text-xs text-base-content/50 mt-2">
-                  Save the character first to add a portrait.
-                </p>
-              {/if}
-            </div>
-            <!-- end portrait-section -->
           </div>
-          <!-- end character metadata + portrait wrapper -->
         </div>
       </div>
 
@@ -926,27 +666,3 @@
     }}
   />
 {/if}
-
-<style>
-  .portrait-section {
-    width: 200px;
-    flex-shrink: 0;
-  }
-
-  .portrait-preview {
-    width: 100%;
-    aspect-ratio: 3 / 4;
-    position: relative;
-  }
-
-  .portrait-preview-img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    user-select: none;
-    -webkit-user-drag: none;
-  }
-</style>

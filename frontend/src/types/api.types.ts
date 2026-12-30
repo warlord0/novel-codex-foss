@@ -197,10 +197,6 @@ export interface Character {
   skip_in_character_finder: boolean;
   is_favourite: boolean;
   project_id: number;
-  portrait_image: string | null;
-  portrait_x: number;
-  portrait_y: number;
-  portrait_zoom: number;
   // Only populated by getCharacter (the detail view) -- undefined on list
   // results, which don't select these fields (see characters.ts).
   book_appearances?: CharacterBookAppearance[];

@@ -19,8 +19,7 @@ from ..utils import (
 # query would silently make every search_characters call N times slower
 # for no REST-parity reason.
 _CHARACTER_FIELDS_GQL = (
-    "id projectId name aliases description skipInCharacterFinder isFavourite "
-    "portraitImage portraitX portraitY portraitZoom createdAt updatedAt"
+    "id projectId name aliases description skipInCharacterFinder isFavourite createdAt updatedAt"
 )
 
 _LIST_CHARACTERS_QUERY = f"""

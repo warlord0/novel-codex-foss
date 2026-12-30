@@ -339,7 +339,7 @@
                           <div class="p-2 border-b border-base-300">
                             <input
                               type="text"
-                              class="input input-xs input-bordered w-full"
+                              class="input input-xs w-full"
                               placeholder="Search characters…"
                               bind:value={rows[i]!.pickerQuery}
                               onclick={(e) => e.stopPropagation()}

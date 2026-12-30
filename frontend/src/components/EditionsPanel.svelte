@@ -175,20 +175,20 @@
             {/if}
           {/if}
 
-          <div class="form-control mb-2">
+          <div class="flex flex-col gap-1 mb-2">
             <input
               type="text"
               bind:value={newLabel}
               placeholder="Label (optional, e.g. 'Second Edition')"
-              class="input input-bordered input-sm w-full"
+              class="input input-sm w-full"
               disabled={isPublishing}
             />
           </div>
-          <div class="form-control mb-3">
+          <div class="flex flex-col gap-1 mb-3">
             <textarea
               bind:value={newNotes}
               placeholder="Notes (optional)"
-              class="textarea textarea-bordered textarea-sm w-full"
+              class="textarea textarea-sm w-full"
               rows="2"
               disabled={isPublishing}
             ></textarea>

@@ -11,7 +11,7 @@
       "name": "MIT",
       "url": "https://opensource.org/licenses/MIT"
     },
-    "version": "0.1.1"
+    "version": "0.2.0"
   },
   "paths": {
     "/api/v1/books/{book_id}/export-epub": {
@@ -816,102 +816,6 @@
         }
       }
     },
-    "/api/v1/characters/{character_id}/portrait-image": {
-      "post": {
-        "tags": [
-          "Characters"
-        ],
-        "summary": "Upload Character Portrait",
-        "description": "Upload a portrait image for a character.",
-        "operationId": "upload_character_portrait_api_v1_characters__character_id__portrait_image_post",
-        "parameters": [
-          {
-            "name": "character_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Character Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_upload_character_portrait_api_v1_characters__character_id__portrait_image_post"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "404": {
-            "description": "Not found"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Characters"
-        ],
-        "summary": "Delete Character Portrait",
-        "description": "Remove a character's portrait image.",
-        "operationId": "delete_character_portrait_api_v1_characters__character_id__portrait_image_delete",
-        "parameters": [
-          {
-            "name": "character_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Character Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "404": {
-            "description": "Not found"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/series/{series_id}/cover-image": {
       "post": {
         "tags": [
@@ -992,63 +896,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CharacterFinderResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/lore-folders/": {
-      "get": {
-        "tags": [
-          "Lore Folders"
-        ],
-        "summary": "Read Lore Folders",
-        "description": "Get lore folders, filtered by project_id.\n\nThis endpoint returns a tree structure of folders. If you want a flat\nlist of all folders, you can use the /lore-folders/flat endpoint.",
-        "operationId": "read_lore_folders_api_v1_lore_folders__get",
-        "parameters": [
-          {
-            "name": "project_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Project Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/LoreFolderResponse"
-                  },
-                  "title": "Response Read Lore Folders Api V1 Lore Folders  Get"
                 }
               }
             }
@@ -1666,69 +1513,6 @@
           }
         }
       }
-    },
-    "/ping": {
-      "get": {
-        "summary": "Rest Ping",
-        "operationId": "rest_ping_ping_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "string",
-                  "title": "Response Rest Ping Ping Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/debug/query-count/reset": {
-      "post": {
-        "summary": "Reset Query Count Endpoint",
-        "operationId": "reset_query_count_endpoint_debug_query_count_reset_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "type": "object",
-                  "title": "Response Reset Query Count Endpoint Debug Query Count Reset Post"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/debug/query-count": {
-      "get": {
-        "summary": "Get Query Count Endpoint",
-        "operationId": "get_query_count_endpoint_debug_query_count_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "integer"
-                  },
-                  "type": "object",
-                  "title": "Response Get Query Count Endpoint Debug Query Count Get"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -1841,21 +1625,6 @@
           "file"
         ],
         "title": "Body_upload_book_cover_api_v1_books__book_id__cover_image_post"
-      },
-      "Body_upload_character_portrait_api_v1_characters__character_id__portrait_image_post": {
-        "properties": {
-          "file": {
-            "type": "string",
-            "format": "binary",
-            "contentMediaType": "application/octet-stream",
-            "title": "File"
-          }
-        },
-        "type": "object",
-        "required": [
-          "file"
-        ],
-        "title": "Body_upload_character_portrait_api_v1_characters__character_id__portrait_image_post"
       },
       "Body_upload_series_cover_api_v1_series__series_id__cover_image_post": {
         "properties": {
@@ -2000,42 +1769,6 @@
             "title": "Is Favourite",
             "default": false
           },
-          "portrait_x": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Portrait X",
-            "default": 50.0
-          },
-          "portrait_y": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Portrait Y",
-            "default": 20.0
-          },
-          "portrait_zoom": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Portrait Zoom",
-            "default": 1.0
-          },
           "project_id": {
             "type": "integer",
             "title": "Project Id"
@@ -2175,42 +1908,6 @@
             "title": "Is Favourite",
             "default": false
           },
-          "portrait_x": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Portrait X",
-            "default": 50.0
-          },
-          "portrait_y": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Portrait Y",
-            "default": 20.0
-          },
-          "portrait_zoom": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Portrait Zoom",
-            "default": 1.0
-          },
           "id": {
             "type": "integer",
             "title": "Id"
@@ -2218,17 +1915,6 @@
           "project_id": {
             "type": "integer",
             "title": "Project Id"
-          },
-          "portrait_image": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Portrait Image"
           },
           "created_at": {
             "type": "string",
@@ -2347,81 +2033,6 @@
         ],
         "title": "LoreDocumentCreate"
       },
-      "LoreDocumentListResponse": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "project_id": {
-            "type": "integer",
-            "title": "Project Id"
-          },
-          "folder_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Folder Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "content_preview": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Content Preview"
-          },
-          "position": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Position",
-            "default": 0
-          },
-          "is_archived": {
-            "type": "boolean",
-            "title": "Is Archived",
-            "default": false
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "project_id",
-          "title",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "LoreDocumentListResponse",
-        "description": "Response model for lore document lists without full content."
-      },
       "LoreDocumentResponse": {
         "properties": {
           "title": {
@@ -2507,80 +2118,6 @@
           "updated_at"
         ],
         "title": "LoreDocumentResponse"
-      },
-      "LoreFolderResponse": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "parent_folder_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Parent Folder Id"
-          },
-          "position": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Position",
-            "default": 0
-          },
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "project_id": {
-            "type": "integer",
-            "title": "Project Id"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
-          },
-          "subfolders": {
-            "items": {
-              "$ref": "#/components/schemas/LoreFolderResponse"
-            },
-            "type": "array",
-            "title": "Subfolders",
-            "default": []
-          },
-          "documents": {
-            "items": {
-              "$ref": "#/components/schemas/LoreDocumentListResponse"
-            },
-            "type": "array",
-            "title": "Documents",
-            "default": []
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "id",
-          "project_id",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "LoreFolderResponse"
       },
       "PasswordChange": {
         "properties": {

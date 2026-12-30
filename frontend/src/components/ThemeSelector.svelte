@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import CONFIG from "../js/config.ts";
   import type { ThemeName } from "../types/index.js";
 
@@ -29,15 +29,57 @@
     activeTheme = localStorage.getItem(CONFIG.STORAGE_KEYS.THEME) || CONFIG.DEFAULT_THEME;
   });
 
-  function setTheme(theme: string): void {
+  let themeButton = $state<HTMLButtonElement>();
+
+  function applyTheme(theme: string): void {
     activeTheme = theme;
     document.documentElement.dataset.theme = theme;
     localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, theme);
   }
+
+  // The new theme sweeps out in a circle from the theme button. Browsers without
+  // view transitions, and people who ask for reduced motion, just get the switch.
+  function setTheme(theme: string): void {
+    if (
+      !themeButton ||
+      !document.startViewTransition ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      applyTheme(theme);
+      return;
+    }
+
+    // Close the dropdown so it isn't part of the snapshot.
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    const root = document.documentElement;
+    const box = themeButton.getBoundingClientRect();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+
+    root.classList.add("theme-sweep");
+    const transition = document.startViewTransition(async () => {
+      applyTheme(theme);
+      await tick();
+    });
+    void transition.ready.then(() =>
+      root.animate(
+        { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 600, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" }
+      )
+    );
+    void transition.finished.finally(() => root.classList.remove("theme-sweep"));
+  }
 </script>
 
 <div title="Change Theme" class="dropdown dropdown-end">
-  <button tabindex="0" class="btn btn-ghost btn-sm gap-1.5 px-1.5" aria-label="Change theme">
+  <button
+    bind:this={themeButton}
+    tabindex="0"
+    class="btn btn-ghost btn-sm gap-1.5 px-1.5"
+    aria-label="Change theme"
+  >
     <div
       class="bg-base-100 border-base-content/10 grid shrink-0 grid-cols-2 gap-0.5 rounded-md border p-1"
     >

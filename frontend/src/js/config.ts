@@ -29,7 +29,6 @@ export const CONFIG: Readonly<Config> = {
     PROJECTS_SORT_BY: "novelcodex-projects-sort-by",
     PROJECTS_GROUP_BY: "novelcodex-projects-group-by",
     PROJECTS_COLLAPSED_ITEMS: "novelcodex-projects-collapsed-items",
-    CHARACTERS_SHOW_PORTRAITS: "novelcodex-characters-show-portraits",
     LORE_FOLDER_PREFIX: "novelcodex-lore-folder-", // + book id
   },
 

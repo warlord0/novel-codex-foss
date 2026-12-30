@@ -165,7 +165,7 @@
                 type="text"
                 bind:value={editingTitle}
                 onkeydown={(e) => handleKeydown(e, project.id)}
-                class="input input-bordered flex-1"
+                class="input flex-1"
               />
               <button
                 class="btn btn-square btn-success"
@@ -235,7 +235,7 @@
           type="text"
           bind:value={newProjectTitle}
           placeholder="Project name"
-          class="input input-bordered flex-1"
+          class="input flex-1"
           onkeydown={(e) => e.key === "Enter" && handleCreate()}
         />
         <button class="btn btn-square btn-success" onclick={handleCreate} title="Create">
